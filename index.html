@@ -99,6 +99,18 @@
       font-size: 13px;
     }
 
+    button.alarm-on {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    button.alarm-off {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
     main {
       max-width: 720px;
       margin: 0 auto;
@@ -343,7 +355,7 @@
   <header>
     <h1>行事曆記事簿</h1>
     <div class="header-actions">
-      <button id="btnEnableSound" class="small" type="button">🔔 啟用響鈴</button>
+      <button id="btnEnableSound" class="small alarm-off" type="button" aria-pressed="false">🔕 關閉</button>
       <span id="syncStatus" class="status-badge">本機模式</span>
     </div>
   </header>
@@ -658,21 +670,38 @@
       });
     });
 
-    // 啟用響鈴音效
-    document.getElementById("btnEnableSound").addEventListener("click", () => {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (AudioContextClass) {
-        if (!audioCtx) audioCtx = new AudioContextClass();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        playBeep();
+    // 頂部中間按鈕：啟動／關閉切換（正常鐘 / 禁止鐘）
+    function updateSoundButtonUI() {
+      const btn = document.getElementById("btnEnableSound");
+      if (!btn) return;
+      btn.setAttribute("aria-pressed", String(soundEnabled));
+      if (soundEnabled) {
+        btn.textContent = "🕰️ 啟動";
+        btn.classList.remove("alarm-off");
+        btn.classList.add("alarm-on");
+      } else {
+        btn.textContent = "🔕 關閉";
+        btn.classList.remove("alarm-on");
+        btn.classList.add("alarm-off");
       }
-      if (navigator.vibrate) navigator.vibrate(200);
-      soundEnabled = true;
-      document.getElementById("btnEnableSound").textContent = "🔔 響鈴已啟用";
+    }
+
+    document.getElementById("btnEnableSound").addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      if (soundEnabled) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          if (!audioCtx) audioCtx = new AudioContextClass();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          playBeep();
+        }
+        if (navigator.vibrate) navigator.vibrate(200);
+      }
+      updateSoundButtonUI();
     });
 
     function playBeep() {
-      if (!audioCtx) return;
+      if (!audioCtx || !soundEnabled) return;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = "sine";
@@ -723,7 +752,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    // 渲染預約清單
+    // 渲染預約清單（已移除手動點選加入 .ics 按鈕，改為新增時自動產生）
     function renderEvents() {
       state = normalizeState(state);
       const container = document.getElementById("eventList");
@@ -742,7 +771,6 @@
             </div>
           </div>
           <div class="item-actions">
-            <button class="small" type="button" onclick="window.handleICS('${ev.id}')">📲 加入 iPhone 鎖屏提醒 (.ics)</button>
             <button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>
           </div>
         </div>
@@ -783,7 +811,7 @@
         .replace(/"/g, "&quot;");
     }
 
-    // 新增預約
+    // 新增預約（自動產生 .ics 鎖屏提醒）
     document.getElementById("eventForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       state = normalizeState(state);
@@ -804,6 +832,7 @@
       state.events.push(item);
       saveLocalState();
       renderEvents();
+      downloadICS(item);
       await syncDocToFirestore(item);
       e.target.reset();
     });
@@ -833,12 +862,6 @@
     });
 
     document.getElementById("memoSearch").addEventListener("input", renderMemos);
-
-    window.handleICS = (id) => {
-      state = normalizeState(state);
-      const ev = state.events.find((x) => x.id === id);
-      if (ev) downloadICS(ev);
-    };
 
     window.deleteEvent = async (id) => {
       state = normalizeState(state);
@@ -1066,6 +1089,7 @@
     (function init() {
       initTimeSelects();
       renderCalendarGrid();
+      updateSoundButtonUI();
 
       const savedCfg = localStorage.getItem(FB_CFG_KEY);
       const savedCol = localStorage.getItem(FB_COL_KEY);
@@ -1089,3 +1113,10 @@
   </script>
 </body>
 </html>
+```[cite: 1]
+
+<ElicitationsGroup message="這兩項改好後，接下來你想怎麼繼續？">
+  <Elicitation label="提出手機頁面的下一項修改需求" query="這兩項沒問題，接下來我要說手機頁面其他地方的調整需求："/>
+  <Elicitation label="微調啟動／關閉的鐘圖示樣式" query="頂部「啟動 / 關閉」的鐘圖示我想換成另一組符號，幫我調整一下。"/>
+  <Elicitation label="檢查新增預約自動下載 .ics 的行為" query="新增預約時自動下載 .ics 這個流程，在 iPhone Safari 上有沒有什麼使用小技巧要注意？"/>
+</ElicitationsGroup>
