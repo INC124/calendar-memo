@@ -8,6 +8,7 @@
   <!-- PWA 設定 -->
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="記事行事曆" />
@@ -24,6 +25,7 @@
       --danger: #dc2626;
       --success: #16a34a;
       --border: #e2e8f0;
+      --picker-bg: #eef2ff;
       --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
     }
 
@@ -139,6 +141,7 @@
 
     .form-group {
       margin-bottom: 12px;
+      position: relative;
     }
 
     label {
@@ -162,6 +165,90 @@
     textarea {
       min-height: 76px;
       resize: vertical;
+    }
+
+    .dt-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .dt-row input {
+      flex: 1;
+    }
+
+    /* 自訂日期時間選擇面板（明確底色與邊框，避免全白混在一起） */
+    .dt-picker-panel {
+      margin-top: 8px;
+      background: var(--picker-bg);
+      border: 1px solid #c7d2fe;
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 10px 24px rgba(30, 41, 59, 0.14);
+    }
+
+    .dt-picker-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .cal-dow {
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+      padding: 4px 0;
+    }
+
+    .cal-day {
+      border: 1px solid #dbeafe;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 8px;
+      padding: 6px 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .cal-day.muted-day {
+      background: #e2e8f0;
+      color: #94a3b8;
+      border-color: transparent;
+    }
+
+    .cal-day.selected {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .time-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+    }
+
+    .time-row select {
+      width: auto;
+      padding: 6px 8px;
+      font-size: 15px;
+      background: #f8fafc;
     }
 
     .item-row {
@@ -273,11 +360,33 @@
           </div>
           <div class="form-group">
             <label for="evDateTime">預約日期與時間</label>
-            <input id="evDateTime" type="datetime-local" required />
+            <div class="dt-row">
+              <input id="evDateTime" type="text" placeholder="例如：2026/12/12 20:30" required />
+              <button id="btnTogglePicker" class="small" type="button">📅 選時間</button>
+            </div>
+
+            <div id="dtPickerPanel" class="dt-picker-panel hidden">
+              <div class="dt-picker-header">
+                <button id="btnPrevMonth" class="small" type="button">◀ 上月</button>
+                <span id="pickerMonthLabel">2026年12月</span>
+                <button id="btnNextMonth" class="small" type="button">下月 ▶</button>
+              </div>
+              <div id="calGrid" class="cal-grid"></div>
+              <div class="time-row">
+                <span>時間：</span>
+                <select id="pickerHour"></select>
+                <span>：</span>
+                <select id="pickerMinute"></select>
+              </div>
+              <div class="item-actions" style="justify-content:flex-end; margin-top:0;">
+                <button id="btnNowTime" class="small" type="button">現在時間</button>
+                <button id="btnConfirmPicker" class="small primary" type="button">套用時間</button>
+              </div>
+            </div>
           </div>
           <div class="form-group">
             <label for="evNote">備註記事</label>
-            <textarea id="evNote" placeholder="地點、攜帶物品或注意事項..."></textarea>
+            <textarea id="evNote" placeholder="例如：帶健保卡、提早 10 分鐘出門..."></textarea>
           </div>
           <button class="primary" type="submit" style="width:100%;">儲存預約</button>
         </form>
@@ -296,7 +405,7 @@
         <form id="memoForm">
           <div class="form-group">
             <label for="memoTitle">記事標題</label>
-            <input id="memoTitle" type="text" placeholder="想記下什麼事？" required />
+            <input id="memoTitle" type="text" placeholder="例如：買降血壓藥或備忘事項" required />
           </div>
           <div class="form-group">
             <label for="memoCategory">分類</label>
@@ -308,7 +417,7 @@
           </div>
           <div class="form-group">
             <label for="memoContent">詳細內容</label>
-            <textarea id="memoContent" placeholder="輸入記事內容..."></textarea>
+            <textarea id="memoContent" placeholder="例如：週一晚上 7 點去上課..."></textarea>
           </div>
           <button class="primary" type="submit" style="width:100%;">新增記事</button>
         </form>
@@ -317,7 +426,7 @@
       <div class="card">
         <h2>我的記事</h2>
         <div class="form-group">
-          <input id="memoSearch" type="search" placeholder="搜尋關鍵字..." />
+          <input id="memoSearch" type="search" placeholder="例如：輸入關鍵字搜尋記事..." />
         </div>
         <div id="memoList"></div>
       </div>
@@ -336,7 +445,7 @@
         </div>
         <div class="form-group">
           <label for="vapidPublicKeyInput">VAPID Public Key</label>
-          <input id="vapidPublicKeyInput" type="text" placeholder="貼上你的 VAPID Public Key" />
+          <input id="vapidPublicKeyInput" type="text" placeholder="例如：BEl62iUYg...（貼上你的 VAPID Public Key）" />
         </div>
         <div class="form-group">
           <label for="pushColInput">推播訂閱儲存集合（Firestore Collection）</label>
@@ -355,7 +464,7 @@
         </div>
         <div class="form-group">
           <label for="firebaseConfigInput">Firebase Config (JSON)</label>
-          <textarea id="firebaseConfigInput" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+          <textarea id="firebaseConfigInput" placeholder='例如：{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
         </div>
         <div class="item-actions">
           <button id="btnSaveFirebase" class="primary" type="button">儲存並連線 Firestore</button>
@@ -405,18 +514,135 @@
     let unsubscribeSnapshot = null;
     let activeAlarmItem = null;
 
+    // 自訂日期時間選擇器狀態
+    const nowInit = new Date();
+    let pickerViewYear = nowInit.getFullYear();
+    let pickerViewMonth = nowInit.getMonth();
+    let pickerSelectedDate = new Date(nowInit.getFullYear(), nowInit.getMonth(), nowInit.getDate());
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function initTimeSelects() {
+      const hSel = document.getElementById("pickerHour");
+      const mSel = document.getElementById("pickerMinute");
+      hSel.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${pad2(h)}">${pad2(h)} 時</option>`).join("");
+      mSel.innerHTML = Array.from({ length: 60 }, (_, m) => `<option value="${pad2(m)}">${pad2(m)} 分</option>`).join("");
+      hSel.value = pad2(nowInit.getHours());
+      mSel.value = pad2(nowInit.getMinutes());
+    }
+
+    function renderCalendarGrid() {
+      document.getElementById("pickerMonthLabel").textContent = `${pickerViewYear}年${pickerViewMonth + 1}月`;
+      const grid = document.getElementById("calGrid");
+      const dows = ["日", "一", "二", "三", "四", "五", "六"];
+      let html = dows.map((d) => `<div class="cal-dow">${d}</div>`).join("");
+
+      const firstDay = new Date(pickerViewYear, pickerViewMonth, 1).getDay();
+      const daysInMonth = new Date(pickerViewYear, pickerViewMonth + 1, 0).getDate();
+
+      for (let i = 0; i < firstDay; i++) {
+        html += `<button type="button" class="cal-day muted-day" disabled></button>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const isSelected =
+          pickerSelectedDate.getFullYear() === pickerViewYear &&
+          pickerSelectedDate.getMonth() === pickerViewMonth &&
+          pickerSelectedDate.getDate() === day;
+        html += `<button type="button" class="cal-day ${isSelected ? "selected" : ""}" onclick="window.selectPickerDay(${day})">${day}</button>`;
+      }
+
+      grid.innerHTML = html;
+    }
+
+    window.selectPickerDay = (day) => {
+      pickerSelectedDate = new Date(pickerViewYear, pickerViewMonth, day);
+      renderCalendarGrid();
+    };
+
+    function applyPickerToInput() {
+      const h = document.getElementById("pickerHour").value;
+      const m = document.getElementById("pickerMinute").value;
+      const y = pickerSelectedDate.getFullYear();
+      const mo = pad2(pickerSelectedDate.getMonth() + 1);
+      const d = pad2(pickerSelectedDate.getDate());
+      document.getElementById("evDateTime").value = `${y}/${mo}/${d} ${h}:${m}`;
+      document.getElementById("dtPickerPanel").classList.add("hidden");
+    }
+
+    document.getElementById("btnTogglePicker").addEventListener("click", () => {
+      const panel = document.getElementById("dtPickerPanel");
+      panel.classList.toggle("hidden");
+      if (!panel.classList.contains("hidden")) {
+        renderCalendarGrid();
+      }
+    });
+
+    document.getElementById("btnPrevMonth").addEventListener("click", () => {
+      pickerViewMonth -= 1;
+      if (pickerViewMonth < 0) {
+        pickerViewMonth = 11;
+        pickerViewYear -= 1;
+      }
+      renderCalendarGrid();
+    });
+
+    document.getElementById("btnNextMonth").addEventListener("click", () => {
+      pickerViewMonth += 1;
+      if (pickerViewMonth > 11) {
+        pickerViewMonth = 0;
+        pickerViewYear += 1;
+      }
+      renderCalendarGrid();
+    });
+
+    document.getElementById("btnNowTime").addEventListener("click", () => {
+      const n = new Date();
+      pickerViewYear = n.getFullYear();
+      pickerViewMonth = n.getMonth();
+      pickerSelectedDate = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+      document.getElementById("pickerHour").value = pad2(n.getHours());
+      document.getElementById("pickerMinute").value = pad2(n.getMinutes());
+      renderCalendarGrid();
+    });
+
+    document.getElementById("btnConfirmPicker").addEventListener("click", applyPickerToInput);
+
+    function normalizeState(rawObj) {
+      return {
+        events: Array.isArray(rawObj && rawObj.events) ? rawObj.events : [],
+        memos: Array.isArray(rawObj && rawObj.memos) ? rawObj.memos : []
+      };
+    }
+
     function loadLocalState() {
       try {
         const raw = localStorage.getItem(LOCAL_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) return normalizeState(JSON.parse(raw));
       } catch (e) {}
       return { events: [], memos: [] };
     }
 
     function saveLocalState() {
+      state = normalizeState(state);
       try {
         localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
       } catch (e) {}
+    }
+
+    function normalizeDateTimeInput(inputStr) {
+      const s = String(inputStr || "").trim().replace(/\//g, "-");
+      const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[T\s]+(\d{1,2}):(\d{1,2})$/);
+      if (m) {
+        return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}T${pad2(m[4])}:${pad2(m[5])}`;
+      }
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+      }
+      return s;
     }
 
     // 頁籤切換
@@ -462,9 +688,8 @@
     function downloadICS(ev) {
       const dt = new Date(ev.dateTime);
       if (isNaN(dt.getTime())) return;
-      const pad = (n) => String(n).padStart(2, "0");
       const fmtLocal = (d) =>
-        `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+        `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
       const endDt = new Date(dt.getTime() + 30 * 60 * 1000);
 
       const icsContent = [
@@ -500,8 +725,9 @@
 
     // 渲染預約清單
     function renderEvents() {
+      state = normalizeState(state);
       const container = document.getElementById("eventList");
-      const sorted = [...(state.events || [])].sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+      const sorted = [...state.events].sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
       if (!sorted.length) {
         container.innerHTML = `<p class="muted">目前還沒有預約提醒。</p>`;
         return;
@@ -511,8 +737,8 @@
           <div class="item-top">
             <div>
               <div class="item-title">${escapeHtml(ev.title)}</div>
-              <div class="item-meta">🕒 ${escapeHtml(ev.dateTime.replace("T", " "))}</div>
-              ${ev.note ? `<div class="item-meta">${escapeHtml(ev.note)}</div>` : ""}
+              <div class="item-meta">🕒 ${escapeHtml((ev.dateTime || "").replace("T", " ").replace(/-/g, "/"))}</div>
+              ${ev.note ? `<div class="item-meta">📝 ${escapeHtml(ev.note)}</div>` : ""}
             </div>
           </div>
           <div class="item-actions">
@@ -525,9 +751,10 @@
 
     // 渲染記事清單
     function renderMemos() {
+      state = normalizeState(state);
       const kw = (document.getElementById("memoSearch").value || "").trim().toLowerCase();
       const container = document.getElementById("memoList");
-      const filtered = (state.memos || []).filter((m) =>
+      const filtered = state.memos.filter((m) =>
         !kw ||
         (m.title || "").toLowerCase().includes(kw) ||
         (m.content || "").toLowerCase().includes(kw) ||
@@ -559,8 +786,9 @@
     // 新增預約
     document.getElementById("eventForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      state = normalizeState(state);
       const title = document.getElementById("evTitle").value.trim();
-      const dateTime = document.getElementById("evDateTime").value;
+      const dateTime = normalizeDateTimeInput(document.getElementById("evDateTime").value);
       const note = document.getElementById("evNote").value.trim();
       if (!title || !dateTime) return;
 
@@ -583,6 +811,7 @@
     // 新增記事
     document.getElementById("memoForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      state = normalizeState(state);
       const title = document.getElementById("memoTitle").value.trim();
       const category = document.getElementById("memoCategory").value;
       const content = document.getElementById("memoContent").value.trim();
@@ -606,11 +835,13 @@
     document.getElementById("memoSearch").addEventListener("input", renderMemos);
 
     window.handleICS = (id) => {
+      state = normalizeState(state);
       const ev = state.events.find((x) => x.id === id);
       if (ev) downloadICS(ev);
     };
 
     window.deleteEvent = async (id) => {
+      state = normalizeState(state);
       state.events = state.events.filter((x) => x.id !== id);
       saveLocalState();
       renderEvents();
@@ -618,6 +849,7 @@
     };
 
     window.deleteMemo = async (id) => {
+      state = normalizeState(state);
       state.memos = state.memos.filter((x) => x.id !== id);
       saveLocalState();
       renderMemos();
@@ -626,8 +858,9 @@
 
     // 網頁開啟時的提醒檢查
     setInterval(() => {
+      state = normalizeState(state);
       const now = Date.now();
-      for (const ev of state.events || []) {
+      for (const ev of state.events) {
         if (ev.reminded) continue;
         const target = new Date(ev.dateTime).getTime();
         if (!isNaN(target) && now >= target && now - target < 5 * 60 * 1000) {
@@ -642,7 +875,7 @@
     function triggerAlarm(ev) {
       activeAlarmItem = ev;
       document.getElementById("alarmTitle").textContent = ev.title || "預約時間到了";
-      document.getElementById("alarmTime").textContent = "時間：" + (ev.dateTime || "").replace("T", " ");
+      document.getElementById("alarmTime").textContent = "時間：" + (ev.dateTime || "").replace("T", " ").replace(/-/g, "/");
       document.getElementById("alarmNote").textContent = ev.note || "";
       document.getElementById("alarmOverlay").classList.remove("hidden");
       if (soundEnabled) playBeep();
@@ -657,8 +890,7 @@
     document.getElementById("btnSnooze").addEventListener("click", () => {
       if (activeAlarmItem) {
         const nextDt = new Date(Date.now() + 5 * 60 * 1000);
-        const pad = (n) => String(n).padStart(2, "0");
-        activeAlarmItem.dateTime = `${nextDt.getFullYear()}-${pad(nextDt.getMonth() + 1)}-${pad(nextDt.getDate())}T${pad(nextDt.getHours())}:${pad(nextDt.getMinutes())}`;
+        activeAlarmItem.dateTime = `${nextDt.getFullYear()}-${pad2(nextDt.getMonth() + 1)}-${pad2(nextDt.getDate())}T${pad2(nextDt.getHours())}:${pad2(nextDt.getMinutes())}`;
         activeAlarmItem.reminded = false;
         saveLocalState();
         renderEvents();
@@ -706,7 +938,7 @@
             if (d.type === "event") events.push(d);
             else if (d.type === "memo") memos.push(d);
           });
-          state = { events, memos };
+          state = normalizeState({ events, memos });
           saveLocalState();
           renderEvents();
           renderMemos();
@@ -832,6 +1064,9 @@
 
     // 初始化
     (function init() {
+      initTimeSelects();
+      renderCalendarGrid();
+
       const savedCfg = localStorage.getItem(FB_CFG_KEY);
       const savedCol = localStorage.getItem(FB_COL_KEY);
       if (savedCol) document.getElementById("colInput").value = savedCol;
