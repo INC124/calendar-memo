@@ -189,7 +189,6 @@
       flex: 1;
     }
 
-    /* 自訂日期時間選擇面板（明確底色與邊框，避免全白混在一起） */
     .dt-picker-panel {
       margin-top: 8px;
       background: var(--picker-bg);
@@ -328,7 +327,6 @@
       display: none !important;
     }
 
-    /* 全螢幕提醒彈窗 */
     .alarm-overlay {
       position: fixed;
       inset: 0;
@@ -447,6 +445,22 @@
     <!-- 分頁 3：提醒與同步 -->
     <section id="tab-settings" class="hidden">
       <div class="card">
+        <h2>網頁端響鈴音效</h2>
+        <p class="muted">
+          未選擇自訂音檔時，會播放內建鬧鐘連響旋律；也可挑選本機音效檔（MP3/WAV/M4A）作為專屬響鈴，並可試聽。
+        </p>
+        <div class="form-group">
+          <label for="customSoundFile">自訂響鈴音效檔（選填，建議小於 2MB）</label>
+          <input id="customSoundFile" type="file" accept="audio/*" />
+          <div id="customSoundInfo" class="muted" style="margin-top:6px;">目前使用：內建鬧鐘連響旋律</div>
+        </div>
+        <div class="item-actions">
+          <button id="btnTestSound" class="small primary" type="button">🔊 試聽響鈴</button>
+          <button id="btnClearCustomSound" class="small" type="button">還原內建旋律</button>
+        </div>
+      </div>
+
+      <div class="card">
         <h2>PWA 系統推播設定（iPhone 鎖屏通知）</h2>
         <p class="muted">
           請先將本頁「加入主畫面」並從主畫面圖示開啟，再填入 VAPID Public Key 並點擊下方按鈕啟用系統推播。
@@ -517,16 +531,18 @@
     const FB_COL_KEY = "calendar_memo_fb_col_v1";
     const VAPID_KEY_STORAGE = "calendar_memo_vapid_pub_v1";
     const PUSH_COL_STORAGE = "calendar_memo_push_col_v1";
+    const CUSTOM_SOUND_KEY = "calendar_memo_custom_sound_v1";
+    const CUSTOM_SOUND_NAME_KEY = "calendar_memo_custom_sound_name_v1";
 
     let state = loadLocalState();
     let soundEnabled = false;
     let audioCtx = null;
+    let customAudioEl = null;
     let swRegistration = null;
     let db = null;
     let unsubscribeSnapshot = null;
     let activeAlarmItem = null;
 
-    // 自訂日期時間選擇器狀態
     const nowInit = new Date();
     let pickerViewYear = nowInit.getFullYear();
     let pickerViewMonth = nowInit.getMonth();
@@ -657,7 +673,6 @@
       return s;
     }
 
-    // 頁籤切換
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -686,32 +701,130 @@
       }
     }
 
+    function ensureAudioContext() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      }
+    }
+
     document.getElementById("btnEnableSound").addEventListener("click", () => {
       soundEnabled = !soundEnabled;
       if (soundEnabled) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) {
-          if (!audioCtx) audioCtx = new AudioContextClass();
-          if (audioCtx.state === "suspended") audioCtx.resume();
-          playBeep();
-        }
-        if (navigator.vibrate) navigator.vibrate(200);
+        ensureAudioContext();
+        playAlarmSound(true);
+        triggerStrongVibration();
+      } else {
+        stopAlarmSound();
       }
       updateSoundButtonUI();
     });
 
-    function playBeep() {
-      if (!audioCtx || !soundEnabled) return;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.45);
+    function triggerStrongVibration() {
+      if (navigator.vibrate) {
+        navigator.vibrate([400, 180, 400, 180, 600, 200, 400]);
+      }
     }
+
+    function stopAlarmSound() {
+      if (customAudioEl) {
+        customAudioEl.pause();
+        customAudioEl.currentTime = 0;
+      }
+    }
+
+    // 鬧鐘式連響旋律（高低雙音連響 3 輪，若已設定自訂音檔則優先播放）
+    function playAlarmSound(forcePlay = false) {
+      if (!forcePlay && !soundEnabled) return;
+
+      const customDataUrl = localStorage.getItem(CUSTOM_SOUND_KEY);
+      if (customDataUrl) {
+        try {
+          if (!customAudioEl) customAudioEl = new Audio();
+          customAudioEl.src = customDataUrl;
+          customAudioEl.currentTime = 0;
+          customAudioEl.play().catch(() => playMelodyChime());
+          return;
+        } catch (e) {}
+      }
+      playMelodyChime();
+    }
+
+    function playMelodyChime() {
+      ensureAudioContext();
+      if (!audioCtx) return;
+
+      const notes = [
+        { freq: 880, delay: 0.0, dur: 0.16 },
+        { freq: 1174.66, delay: 0.18, dur: 0.22 },
+        { freq: 880, delay: 0.52, dur: 0.16 },
+        { freq: 1174.66, delay: 0.70, dur: 0.22 },
+        { freq: 880, delay: 1.04, dur: 0.16 },
+        { freq: 1318.51, delay: 1.22, dur: 0.32 }
+      ];
+
+      const baseTime = audioCtx.currentTime;
+      for (const n of notes) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(n.freq, baseTime + n.delay);
+
+        gain.gain.setValueAtTime(0.001, baseTime + n.delay);
+        gain.gain.exponentialRampToValueAtTime(0.32, baseTime + n.delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, baseTime + n.delay + n.dur);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(baseTime + n.delay);
+        osc.stop(baseTime + n.delay + n.dur + 0.02);
+      }
+    }
+
+    function updateCustomSoundInfo() {
+      const infoEl = document.getElementById("customSoundInfo");
+      if (!infoEl) return;
+      const savedName = localStorage.getItem(CUSTOM_SOUND_NAME_KEY);
+      infoEl.textContent = savedName ? `目前使用自訂音檔：${savedName}` : "目前使用：內建鬧鐘連響旋律";
+    }
+
+    document.getElementById("customSoundFile").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 2.2 * 1024 * 1024) {
+        alert("音效檔建議小於 2MB，避免本機儲存空間不足。");
+        e.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          localStorage.setItem(CUSTOM_SOUND_KEY, String(reader.result || ""));
+          localStorage.setItem(CUSTOM_SOUND_NAME_KEY, file.name);
+          updateCustomSoundInfo();
+          playAlarmSound(true);
+        } catch (err) {
+          alert("儲存自訂音效失敗，可能已達瀏覽器容量上限。");
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("btnTestSound").addEventListener("click", () => {
+      ensureAudioContext();
+      playAlarmSound(true);
+      triggerStrongVibration();
+    });
+
+    document.getElementById("btnClearCustomSound").addEventListener("click", () => {
+      localStorage.removeItem(CUSTOM_SOUND_KEY);
+      localStorage.removeItem(CUSTOM_SOUND_NAME_KEY);
+      document.getElementById("customSoundFile").value = "";
+      stopAlarmSound();
+      updateCustomSoundInfo();
+      playMelodyChime();
+    });
 
     // 產生 .ics 檔加入 iPhone 鎖屏行事曆提醒
     function downloadICS(ev) {
@@ -752,7 +865,6 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    // 渲染預約清單（已移除手動點選加入 .ics 按鈕，改為新增時自動產生）
     function renderEvents() {
       state = normalizeState(state);
       const container = document.getElementById("eventList");
@@ -777,7 +889,6 @@
       `).join("");
     }
 
-    // 渲染記事清單
     function renderMemos() {
       state = normalizeState(state);
       const kw = (document.getElementById("memoSearch").value || "").trim().toLowerCase();
@@ -811,7 +922,6 @@
         .replace(/"/g, "&quot;");
     }
 
-    // 新增預約（自動產生 .ics 鎖屏提醒）
     document.getElementById("eventForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       state = normalizeState(state);
@@ -837,7 +947,6 @@
       e.target.reset();
     });
 
-    // 新增記事
     document.getElementById("memoForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       state = normalizeState(state);
@@ -879,7 +988,6 @@
       await deleteDocFromFirestore(id);
     };
 
-    // 網頁開啟時的提醒檢查
     setInterval(() => {
       state = normalizeState(state);
       const now = Date.now();
@@ -901,16 +1009,20 @@
       document.getElementById("alarmTime").textContent = "時間：" + (ev.dateTime || "").replace("T", " ").replace(/-/g, "/");
       document.getElementById("alarmNote").textContent = ev.note || "";
       document.getElementById("alarmOverlay").classList.remove("hidden");
-      if (soundEnabled) playBeep();
-      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+      if (soundEnabled) {
+        playAlarmSound(false);
+        triggerStrongVibration();
+      }
     }
 
     document.getElementById("btnDismissAlarm").addEventListener("click", () => {
+      stopAlarmSound();
       document.getElementById("alarmOverlay").classList.add("hidden");
       activeAlarmItem = null;
     });
 
     document.getElementById("btnSnooze").addEventListener("click", () => {
+      stopAlarmSound();
       if (activeAlarmItem) {
         const nextDt = new Date(Date.now() + 5 * 60 * 1000);
         activeAlarmItem.dateTime = `${nextDt.getFullYear()}-${pad2(nextDt.getMonth() + 1)}-${pad2(nextDt.getDate())}T${pad2(nextDt.getHours())}:${pad2(nextDt.getMinutes())}`;
@@ -922,7 +1034,6 @@
       activeAlarmItem = null;
     });
 
-    // Firebase Firestore 連線與同步
     function getCollectionName() {
       return (document.getElementById("colInput").value || localStorage.getItem(FB_COL_KEY) || "calendar_memo_items").trim();
     }
@@ -997,7 +1108,6 @@
       badge.classList.remove("ok");
     });
 
-    // PWA Service Worker 與 Web Push 訂閱
     function urlBase64ToUint8Array(base64String) {
       const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
       const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -1085,11 +1195,11 @@
       }
     });
 
-    // 初始化
     (function init() {
       initTimeSelects();
       renderCalendarGrid();
       updateSoundButtonUI();
+      updateCustomSoundInfo();
 
       const savedCfg = localStorage.getItem(FB_CFG_KEY);
       const savedCol = localStorage.getItem(FB_COL_KEY);
@@ -1113,9 +1223,3 @@
   </script>
 </body>
 </html>
-
-<ElicitationsGroup message="這兩項改好後，接下來你想怎麼繼續？">
-  <Elicitation label="提出手機頁面的下一項修改需求" query="這兩項沒問題，接下來我要說手機頁面其他地方的調整需求："/>
-  <Elicitation label="微調啟動／關閉的鐘圖示樣式" query="頂部「啟動 / 關閉」的鐘圖示我想換成另一組符號，幫我調整一下。"/>
-  <Elicitation label="檢查新增預約自動下載 .ics 的行為" query="新增預約時自動下載 .ics 這個流程，在 iPhone Safari 上有沒有什麼使用小技巧要注意？"/>
-</ElicitationsGroup>
