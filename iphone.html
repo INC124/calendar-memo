@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="行事曆記事簿" />
+  <title>隨身行事曆與預約提醒簿</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts 思源黑體與 Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    /* 隱藏捲軸但保留滑動功能 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 提醒視窗震動動畫 */
+    @keyframes ringShake {
+      0%, 100% { transform: rotate(0deg); }
+      15% { transform: rotate(14deg); }
+      30% { transform: rotate(-14deg); }
+      45% { transform: rotate(10deg); }
+      60% { transform: rotate(-10deg); }
+      75% { transform: rotate(5deg); }
+      85% { transform: rotate(-5deg); }
+    }
+    .animate-ring {
+      animation: ringShake 1.2s ease-in-out infinite;
+    }
+    /* 底部安全區域適配 iPhone Home 橫條 */
+    .pb-safe {
+      padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 72px);
+    }
+    .nav-safe {
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- 主容器：手機版最佳化寬度，桌機上亦居中呈現類 App 視窗 -->
+  <div id="app" class="max-w-lg mx-auto min-h-screen bg-slate-50 shadow-xl relative flex flex-col">
+
+    <!-- 頂部固定狀態列與即時倒數橫幅 -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-600 text-white shadow-sm">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </span>
+            隨身行事曆記事簿
+          </h1>
+          <p id="header-clock" class="text-xs text-slate-500 mt-0.5 font-medium">載入時間中...</p>
+        </div>
+
+        <!-- 音效啟動狀態按鈕（iOS 需要使用者首次點擊解鎖網頁音效） -->
+        <button id="audio-unlock-btn" onclick="unlockAudioContext(true)"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm bg-amber-50 text-amber-800 border border-amber-200 active:scale-95">
+          <span id="audio-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span id="audio-status-text">點此啟用響鈴</span>
+        </button>
+      </div>
+
+      <!-- 下一筆即將到來的預約倒數提示條 -->
+      <div id="next-event-banner" class="mt-2.5 hidden rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white p-2.5 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="flex-shrink-0 w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center text-sm">⏰</span>
+            <div class="min-w-0">
+              <div class="text-[11px] text-indigo-100 font-medium" id="next-event-countdown">即將到來</div>
+              <div class="text-sm font-bold truncate" id="next-event-title">預約標題</div>
+            </div>
+          </div>
+          <button onclick="jumpToNextEvent()" class="flex-shrink-0 text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1.5 rounded-lg font-semibold transition">
+            查看
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主要內容區域 -->
+    <main class="flex-1 px-4 pt-3 pb-safe overflow-y-auto">
+
+      <!-- ==================== 分頁 1：行事曆與當日排程 ==================== -->
+      <section id="tab-calendar" class="space-y-4">
+        
+        <!-- 月曆卡片 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5">
+          <!-- 月份切換列 -->
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-1.5">
+              <button onclick="changeMonth(-1)" aria-label="上個月"
+                class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <h2 id="calendar-month-label" class="text-lg font-bold text-slate-900 px-2 min-w-[125px] text-center">
+                2026年 12月
+              </h2>
+              <button onclick="changeMonth(1)" aria-label="下個月"
+                class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+            <button onclick="goToToday()"
+              class="px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:scale-95 text-sm font-semibold transition">
+              回到今天
+            </button>
+          </div>
+
+          <!-- 星期標頭 -->
+          <div class="grid grid-cols-7 text-center text-xs font-semibold text-slate-400 mb-1.5">
+            <div class="text-rose-500">日</div>
+            <div>一</div>
+            <div>二</div>
+            <div>三</div>
+            <div>四</div>
+            <div>五</div>
+            <div class="text-indigo-500">六</div>
+          </div>
+
+          <!-- 日期格子網格 -->
+          <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center">
+            <!-- 由 JS 動態產生 -->
+          </div>
+
+          <!-- 圖例說明 -->
+          <div class="flex items-center justify-end gap-4 mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-indigo-600"></span> 預約行程
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> 隨手記事
+            </span>
+          </div>
+        </div>
+
+        <!-- 選取日期的行程與記事標題列 -->
+        <div class="flex items-center justify-between pt-1">
+          <div>
+            <h3 id="selected-date-heading" class="text-base font-bold text-slate-900">今天（12月12日 週六）</h3>
+            <p id="selected-date-sub" class="text-xs text-slate-500">共 0 筆紀錄</p>
+          </div>
+          <button onclick="openEntryModal()"
+            class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-sm font-semibold shadow-md shadow-indigo-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            新增預約 / 記事
+          </button>
+        </div>
+
+        <!-- 當日項目清單 -->
+        <div id="daily-items-list" class="space-y-3">
+          <!-- 由 JS 動態產生 -->
+        </div>
+
+        <!-- iPhone 使用小提示卡片 -->
+        <div class="bg-blue-50/90 border border-blue-200/80 rounded-2xl p-3.5 text-xs text-blue-900 leading-relaxed">
+          <div class="font-bold text-sm text-blue-950 flex items-center gap-1.5 mb-1">
+            <span>💡</span> iPhone 鎖定畫面震動與響鈴小秘訣
+          </div>
+          <p class="text-blue-800">
+            當本網頁開啟時，時間一到會自動響鈴震動；若您習慣將手機螢幕關閉放口袋，建立預約後請點一下卡片上的
+            <span class="font-bold underline">「加入 iPhone 鎖屏提醒」</span>，即可直接由 iPhone 系統在鎖定畫面準時震動響鈴！
+          </p>
+        </div>
+      </section>
+
+      <!-- ==================== 分頁 2：全部記事本與搜尋 ==================== -->
+      <section id="tab-notes" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-slate-900">全部預約與記事總覽</h2>
+            <button onclick="openEntryModal()"
+              class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold shadow-sm active:scale-95">
+              ＋ 新增一筆
+            </button>
+          </div>
+
+          <!-- 搜尋框 -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input id="search-input" type="text" oninput="renderAllItemsList()" placeholder="搜尋人名、地點、標題或備註內容..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:outline-none text-sm transition" />
+          </div>
+
+          <!-- 分類篩選按鈕 -->
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <button onclick="setFilterType('all')" data-filter="all"
+              class="filter-chip px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition">
+              全部顯示
+            </button>
+            <button onclick="setFilterType('appointment')" data-filter="appointment"
+              class="filter-chip px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 transition">
+              📅 預約行程
+            </button>
+            <button onclick="setFilterType('memo')" data-filter="memo"
+              class="filter-chip px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 transition">
+              📝 隨手記事
+            </button>
+            <button onclick="setFilterType('pending')" data-filter="pending"
+              class="filter-chip px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 transition">
+              ⏳ 未完成
+            </button>
+          </div>
+        </div>
+
+        <!-- 搜尋與總覽列表 -->
+        <div id="all-items-list" class="space-y-3">
+          <!-- 由 JS 動態產生 -->
+        </div>
+      </section>
+
+      <!-- ==================== 分頁 3：提醒設定與 iPhone 教學 ==================== -->
+      <section id="tab-settings" class="hidden space-y-4">
+
+        <!-- 響音與震動測試面板 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">🔔 提醒響音與震動設定</h2>
+            <p class="text-xs text-slate-500 mt-0.5">選擇您喜歡的預約提醒鈴聲，並測試手機音量與震動效果</p>
+          </div>
+
+          <!-- 鈴聲選擇 -->
+          <div class="space-y-2">
+            <label class="block text-sm font-semibold text-slate-700">選擇提醒鈴聲旋律</label>
+            <div class="grid grid-cols-1 gap-2">
+              <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60">
+                <div class="flex items-center gap-2.5">
+                  <input type="radio" name="ringtone" value="chime" checked onchange="saveTonePreference(this.value)" class="w-4 h-4 text-indigo-600" />
+                  <div>
+                    <div class="text-sm font-semibold text-slate-900">清脆風鈴聲（推薦）</div>
+                    <div class="text-xs text-slate-500">溫和清晰的三連音，不刺耳又容易察覺</div>
+                  </div>
+                </div>
+                <button type="button" onclick="previewTone('chime')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-indigo-600 active:scale-95">
+                  試聽
+                </button>
+              </label>
+
+              <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60">
+                <div class="flex items-center gap-2.5">
+                  <input type="radio" name="ringtone" value="classic" onchange="saveTonePreference(this.value)" class="w-4 h-4 text-indigo-600" />
+                  <div>
+                    <div class="text-sm font-semibold text-slate-900">經典電話鬧鈴</div>
+                    <div class="text-xs text-slate-500">節奏明確，適合重要約會提醒</div>
+                  </div>
+                </div>
+                <button type="button" onclick="previewTone('classic')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-indigo-600 active:scale-95">
+                  試聽
+                </button>
+              </label>
+
+              <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60">
+                <div class="flex items-center gap-2.5">
+                  <input type="radio" name="ringtone" value="marimba" onchange="saveTonePreference(this.value)" class="w-4 h-4 text-indigo-600" />
+                  <div>
+                    <div class="text-sm font-semibold text-slate-900">輕快木琴聲</div>
+                    <div class="text-xs text-slate-500">類似 iPhone 經典木琴節奏</div>
+                  </div>
+                </div>
+                <button type="button" onclick="previewTone('marimba')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-indigo-600 active:scale-95">
+                  試聽
+                </button>
+              </label>
+            </div>
+          </div>
+
+          <!-- 立即測試按鈕 -->
+          <button onclick="testFullAlarm()"
+            class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-bold text-sm shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition">
+            <span>🔊</span> 立即模擬預約時間到（測試響音＋畫面）
+          </button>
+          <p class="text-[11px] text-slate-500 text-center">
+            請確認 iPhone 左側實體「靜音鍵」未撥至橘色靜音模式，並調高媒體音量。
+          </p>
+        </div>
+
+        <!-- 如何把此網頁變成 iPhone 桌面 App 教學 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-3">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span>📱</span> 如何像一般 App 一樣放在 iPhone 桌面？
+          </h2>
+          <ol class="space-y-2.5 text-sm text-slate-700 list-decimal list-inside leading-relaxed">
+            <li>用 iPhone 的 <strong>Safari 瀏覽器</strong>開啟此網頁。</li>
+            <li>點擊螢幕最下方正中央的 <strong>「分享」圖示</strong>（正方形向上箭頭 ⬆️）。</li>
+            <li>往下滑動選單，點選 <strong>「加入主畫面」</strong>。</li>
+            <li>點選右上角 <strong>「新增」</strong>，桌面就會出現專屬圖示，隨時點開就能記事！</li>
+          </ol>
+        </div>
+
+        <!-- 資料備份與還原（防止清除瀏覽紀錄時遺失） -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">💾 記事資料備份與還原</h2>
+            <p class="text-xs text-slate-500 mt-0.5">您的所有資料皆安全儲存在本機瀏覽器中，建議定期匯出備份檔。</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="exportDataJSON()"
+              class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+              <span>📤</span> 匯出備份檔
+            </button>
+            <label class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition">
+              <span>📥</span> 匯入還原檔
+              <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- 底部導覽列（類 iPhone Tab Bar） -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 nav-safe">
+      <div class="max-w-lg mx-auto grid grid-cols-3">
+        <button onclick="switchTab('calendar')" id="nav-calendar"
+          class="nav-btn flex flex-col items-center justify-center py-2 text-indigo-600 font-bold transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span class="text-xs">行事曆</span>
+        </button>
+
+        <button onclick="switchTab('notes')" id="nav-notes"
+          class="nav-btn flex flex-col items-center justify-center py-2 text-slate-400 hover:text-slate-600 font-medium transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span class="text-xs">記事本</span>
+        </button>
+
+        <button onclick="switchTab('settings')" id="nav-settings"
+          class="nav-btn flex flex-col items-center justify-center py-2 text-slate-400 hover:text-slate-600 font-medium transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span class="text-xs">提醒設定</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== 新增 / 編輯預約與記事彈窗 ==================== -->
+    <div id="entry-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h3 id="modal-title" class="text-lg font-bold text-slate-900">新增預約 / 記事</h3>
+          <button onclick="closeEntryModal()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-lg font-bold">
+            ✕
+          </button>
+        </div>
+
+        <form id="entry-form" onsubmit="handleSaveEntry(event)" class="space-y-4 mt-4">
+          <input type="hidden" id="entry-id" />
+
+          <!-- 類型切換 -->
+          <div>
+            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">紀錄類型</label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="cursor-pointer">
+                <input type="radio" name="entryType" value="appointment" checked onchange="toggleAppointmentFields()" class="peer hidden" />
+                <div class="py-2.5 px-3 rounded-xl border-2 border-slate-200 text-center text-sm font-bold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition">
+                  📅 預約行程（需提醒）
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="entryType" value="memo" onchange="toggleAppointmentFields()" class="peer hidden" />
+                <div class="py-2.5 px-3 rounded-xl border-2 border-slate-200 text-center text-sm font-bold text-slate-600 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 transition">
+                  📝 隨手記事（純備忘）
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- 標題 -->
+          <div>
+            <label for="entry-title" class="block text-sm font-bold text-slate-700 mb-1">標題 / 預約事項 *</label>
+            <input id="entry-title" type="text" required placeholder="例如：與陳先生碰面簽約、牙醫回診、買牛奶..."
+              class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none text-base" />
+          </div>
+
+          <!-- 日期與時間 -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="entry-date" class="block text-sm font-bold text-slate-700 mb-1">日期 *</label>
+              <input id="entry-date" type="date" required
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-none text-sm bg-white" />
+            </div>
+            <div id="time-field-wrapper">
+              <label for="entry-time" class="block text-sm font-bold text-slate-700 mb-1">預約時間 *</label>
+              <input id="entry-time" type="time"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-none text-sm bg-white" />
+            </div>
+          </div>
+
+          <!-- 提醒提前時間（僅預約行程顯示） -->
+          <div id="reminder-field-wrapper">
+            <label for="entry-reminder" class="block text-sm font-bold text-slate-700 mb-1">響音與震動提醒時間</label>
+            <select id="entry-reminder"
+              class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-none text-sm bg-white">
+              <option value="0">準時提醒（時間一到立刻響鈴）</option>
+              <option value="5">提前 5 分鐘提醒</option>
+              <option value="15" selected>提前 15 分鐘提醒</option>
+              <option value="30">提前 30 分鐘提醒</option>
+              <option value="60">提前 1 小時提醒</option>
+              <option value="-1">不需響鈴提醒</option>
+            </select>
+          </div>
+
+          <!-- 對象或地點 -->
+          <div>
+            <label for="entry-location" class="block text-sm font-bold text-slate-700 mb-1">預約對象 / 地點（選填）</label>
+            <input id="entry-location" type="text" placeholder="例如：星巴克門市、王經理 0912-345-678"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-none text-sm" />
+          </div>
+
+          <!-- 詳細備註 -->
+          <div>
+            <label for="entry-notes" class="block text-sm font-bold text-slate-700 mb-1">詳細記事內容（選填）</label>
+            <textarea id="entry-notes" rows="3" placeholder="寫下需要攜帶的文件、注意事項或臨時筆記..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-none text-sm"></textarea>
+          </div>
+
+          <!-- 儲存按鈕 -->
+          <div class="pt-2 flex gap-2.5">
+            <button type="button" onclick="closeEntryModal()"
+              class="flex-1 py-3.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">
+              取消
+            </button>
+            <button type="submit"
+              class="flex-[2] py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-200">
+              儲存紀錄
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== 時間到達全螢幕響鈴提醒彈窗 ==================== -->
+    <div id="alarm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-5">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl border-4 border-indigo-500 space-y-5">
+        <div class="w-20 h-20 mx-auto rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-4xl animate-ring shadow-inner">
+          🔔
+        </div>
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold mb-2">
+            預約時間提醒
+          </span>
+          <h3 id="alarm-modal-title" class="text-2xl font-bold text-slate-900 leading-snug">
+            預約標題
+          </h3>
+          <p id="alarm-modal-time" class="text-base font-semibold text-indigo-600 mt-1">
+            今日 14:30
+          </p>
+          <p id="alarm-modal-detail" class="text-sm text-slate-600 mt-2 bg-slate-50 p-3 rounded-xl">
+            地點與備註
+          </p>
+        </div>
+
+        <div class="space-y-2.5 pt-2">
+          <button onclick="dismissAlarm()"
+            class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-base shadow-lg shadow-indigo-200 transition">
+            我知道了（關閉響鈴）
+          </button>
+          <button onclick="snoozeAlarm()"
+            class="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold text-sm transition">
+            💤 5 分鐘後再提醒我
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 輕量訊息提示 Toast ==================== -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none transition-all duration-300">
+      <div id="toast-message" class="bg-slate-900/90 text-white text-sm font-medium px-4 py-2.5 rounded-2xl shadow-lg backdrop-blur-xs whitespace-nowrap">
+        已儲存
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ==================== 狀態管理與初始資料 ====================
+    const STORAGE_KEY = 'ios_web_calendar_memo_v1';
+    const TONE_KEY = 'ios_web_calendar_tone_v1';
+
+    let entries = [];
+    let currentViewYear = new Date().getFullYear();
+    let currentViewMonth = new Date().getMonth(); // 0-11
+    let selectedDateStr = formatDateISO(new Date());
+    let currentFilter = 'all';
+    let selectedTone = localStorage.getItem(TONE_KEY) || 'chime';
+
+    // Web Audio API 音效引擎狀態
+    let audioCtx = null;
+    let isAudioUnlocked = false;
+    let activeAlarmInterval = null;
+    let activeAlarmEntryId = null;
+
+    // 格式化日期為 YYYY-MM-DD
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    // 取得台灣慣用星期名稱
+    function getChineseWeekday(dateStr) {
+      const days = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return days[dt.getDay()];
+    }
+
+    // 初始化資料（若首次使用，建立兩筆範例幫助使用者立刻上手）
+    function initData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          entries = JSON.parse(raw);
+        } else {
+          const today = new Date();
+          const tomorrow = new Date(today);
+          tomorrow.setDate(today.getDate() + 1);
+
+          // 預設兩分鐘後的測試預約時間，方便使用者觀察倒數功能
+          const soon = new Date(today.getTime() + 45 * 60000);
+          const soonTime = `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`;
+
+          entries = [
+            {
+              id: 'sample-1',
+              type: 'appointment',
+              title: '範例預約：與林小姐喝咖啡討論',
+              date: formatDateISO(today),
+              time: soonTime,
+              reminderMinutes: 15,
+              location: '路易莎咖啡（公園店）',
+              notes: '記得攜帶專案資料與名片，可點下方按鈕測試加入 iPhone 鎖屏提醒。',
+              completed: false,
+              notified: false
+            },
+            {
+              id: 'sample-2',
+              type: 'memo',
+              title: '隨手記事：週末採買清單',
+              date: formatDateISO(tomorrow),
+              time: '',
+              reminderMinutes: -1,
+              location: '全聯福利中心',
+              notes: '鮮奶、雞蛋、奇異果、衛生紙。',
+              completed: false,
+              notified: false
+            }
+          ];
+          saveData();
+        }
+      } catch (err) {
+        console.error('讀取本機資料失敗:', err);
+        entries = [];
+      }
+
+      // 同步鈴聲單選框狀態
+      const radio = document.querySelector(`input[name="ringtone"][value="${selectedTone}"]`);
+      if (radio) radio.checked = true;
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      } catch (err) {
+        showToast('儲存失敗，請檢查瀏覽器空間');
+      }
+    }
+
+    // ==================== Web Audio API 響音與震動系統 ====================
+    function unlockAudioContext(showFeedback = false) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        // 播放極短無聲訊號解鎖 iOS Safari 音訊限制
+        if (audioCtx) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          gain.gain.value = 0.001;
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.05);
+        }
+        isAudioUnlocked = true;
+        updateAudioStatusUI();
+        if (showFeedback) {
+          previewTone(selectedTone);
+          triggerVibration();
+          showToast('🔔 已啟用網頁響鈴與震動提醒！');
+        }
+      } catch (e) {
+        console.warn('音訊解鎖異常:', e);
+      }
+    }
+
+    function updateAudioStatusUI() {
+      const btn = document.getElementById('audio-unlock-btn');
+      const dot = document.getElementById('audio-status-dot');
+      const txt = document.getElementById('audio-status-text');
+      if (isAudioUnlocked) {
+        btn.className = 'flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all bg-emerald-50 text-emerald-700 border border-emerald-200';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        txt.textContent = '響鈴已就緒';
+      }
+    }
+
+    // 觸發手機震動（支援的裝置會震動，iOS 則搭配響音）
+    function triggerVibration() {
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate([400, 150, 400, 150, 600]);
+        } catch (e) {}
+      }
+    }
+
+    // 合成清脆提示音
+    function previewTone(toneName) {
+      unlockAudioContext(false);
+      if (!audioCtx) return;
+
+      const now = audioCtx.currentTime;
+      if (toneName === 'chime') {
+        // 三連音風鈴聲 (C6 - E6 - G6)
+        const freqs = [1046.5, 1318.5, 1568.0];
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.18);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.18);
+          gain.gain.exponentialRampToValueAtTime(0.35, now + idx * 0.18 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.55);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.18);
+          osc.stop(now + idx * 0.18 + 0.6);
+        });
+      } else if (toneName === 'classic') {
+        // 經典雙音節鬧鈴
+        [880, 1108.73, 880, 1108.73].forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.3, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.12);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.13);
+        });
+      } else {
+        // 輕快木琴聲
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.12);
+          gain.gain.setValueAtTime(0.4, now + idx * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.12);
+          osc.stop(now + idx * 0.12 + 0.28);
+        });
+      }
+    }
+
+    function saveTonePreference(val) {
+      selectedTone = val;
+      localStorage.setItem(TONE_KEY, val);
+      previewTone(val);
+    }
+
+    // 啟動持續響鈴提醒彈窗
+    function triggerAlarmModal(entry) {
+      activeAlarmEntryId = entry.id;
+      document.getElementById('alarm-modal-title').textContent = entry.title;
+      document.getElementById('alarm-modal-time').textContent = `${entry.date} ${entry.time || ''}`;
+      const detailParts = [];
+      if (entry.location) detailParts.push(`📍 ${entry.location}`);
+      if (entry.notes) detailParts.push(entry.notes);
+      document.getElementById('alarm-modal-detail').textContent =
+        detailParts.length > 0 ? detailParts.join(' ｜ ') : '已到達您設定的預約提醒時間';
+
+      document.getElementById('alarm-modal').classList.remove('hidden');
+
+      // 立刻播放一次並每 2.2 秒重複響音與震動
+      previewTone(selectedTone);
+      triggerVibration();
+      if (activeAlarmInterval) clearInterval(activeAlarmInterval);
+      activeAlarmInterval = setInterval(() => {
+        previewTone(selectedTone);
+        triggerVibration();
+      }, 2200);
+    }
+
+    function dismissAlarm() {
+      if (activeAlarmInterval) {
+        clearInterval(activeAlarmInterval);
+        activeAlarmInterval = null;
+      }
+      document.getElementById('alarm-modal').classList.add('hidden');
+      activeAlarmEntryId = null;
+    }
+
+    function snoozeAlarm() {
+      const targetId = activeAlarmEntryId;
+      dismissAlarm();
+      if (!targetId || targetId === 'test-alarm') {
+        showToast('已設定 5 分鐘後再次提醒');
+        return;
+      }
+      const entry = entries.find(e => e.id === targetId);
+      if (entry) {
+        const snoozeDate = new Date(Date.now() + 5 * 60000);
+        entry.date = formatDateISO(snoozeDate);
+        entry.time = `${String(snoozeDate.getHours()).padStart(2, '0')}:${String(snoozeDate.getMinutes()).padStart(2, '0')}`;
+        entry.reminderMinutes = 0;
+        entry.notified = false;
+        saveData();
+        renderAll();
+        showToast(`💤 已延後至 ${entry.time} 再次響鈴提醒`);
+      }
+    }
+
+    function testFullAlarm() {
+      triggerAlarmModal({
+        id: 'test-alarm',
+        title: '測試預約：與王先生見面',
+        date: formatDateISO(new Date()),
+        time: '現在',
+        location: '信義區咖啡廳',
+        notes: '這是測試畫面，時間到時手機會像這樣響鈴並跳出提示！'
+      });
+    }
+
+    // ==================== 排程背景檢查器（每秒檢查時鐘與提醒） ====================
+    function startSchedulerLoop() {
+      function tick() {
+        const now = new Date();
+        const todayStr = formatDateISO(now);
+        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+        document.getElementById('header-clock').textContent = `${todayStr}（${getChineseWeekday(todayStr)}） ${timeStr}`;
+
+        let upcomingEvent = null;
+        let minDiffMs = Infinity;
+
+        entries.forEach(entry => {
+          if (entry.completed || entry.type !== 'appointment' || !entry.time) return;
+
+          const [y, m, d] = entry.date.split('-').map(Number);
+          const [hh, mm] = entry.time.split(':').map(Number);
+          const eventTime = new Date(y, m - 1, d, hh, mm, 0);
+          const diffMs = eventTime.getTime() - now.getTime();
+
+          // 找出距離現在最近且尚未過期的預約（未來 24 小時內）
+          if (diffMs > -60000 && diffMs < 24 * 3600 * 1000 && diffMs < minDiffMs) {
+            minDiffMs = diffMs;
+            upcomingEvent = { entry, diffMs };
+          }
+
+          // 檢查是否到達提醒時間點
+          if (!entry.notified && entry.reminderMinutes >= 0) {
+            const triggerTimeMs = eventTime.getTime() - entry.reminderMinutes * 60000;
+            // 若目前時間已超過提醒時間，且在事件發生後 10 分鐘內尚未通知
+            if (now.getTime() >= triggerTimeMs && now.getTime() <= eventTime.getTime() + 10 * 60000) {
+              entry.notified = true;
+              saveData();
+              triggerAlarmModal(entry);
+            }
+          }
+        });
+
+        // 更新頂部倒數橫幅
+        const banner = document.getElementById('next-event-banner');
+        if (upcomingEvent) {
+          banner.classList.remove('hidden');
+          const minsLeft = Math.ceil(upcomingEvent.diffMs / 60000);
+          let countdownText = '';
+          if (minsLeft <= 0) {
+            countdownText = '🔴 就是現在！預約時間已到';
+          } else if (minsLeft < 60) {
+            countdownText = `⏳ 距離預約還有 ${minsLeft} 分鐘（${upcomingEvent.entry.time}）`;
+          } else {
+            const hrs = Math.floor(minsLeft / 60);
+            const remMins = minsLeft % 60;
+            countdownText = `⏳ 距離預約還有 ${hrs} 小時 ${remMins} 分（${upcomingEvent.entry.time}）`;
+          }
+          document.getElementById('next-event-countdown').textContent = countdownText;
+          document.getElementById('next-event-title').textContent = upcomingEvent.entry.title;
+          banner.dataset.date = upcomingEvent.entry.date;
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    function jumpToNextEvent() {
+      const banner = document.getElementById('next-event-banner');
+      if (banner.dataset.date) {
+        selectedDateStr = banner.dataset.date;
+        const [y, m] = selectedDateStr.split('-').map(Number);
+        currentViewYear = y;
+        currentViewMonth = m - 1;
+        switchTab('calendar');
+        renderAll();
+      }
+    }
+
+    // ==================== 一鍵產生 iPhone 系統鎖屏提醒 (.ics) ====================
+    function addToIPhoneLockScreen(id) {
+      const entry = entries.find(e => e.id === id);
+      if (!entry) return;
+
+      const [y, m, d] = entry.date.split('-').map(Number);
+      const [hh, mm] = (entry.time || '09:00').split(':').map(Number);
+
+      const startDt = new Date(y, m - 1, d, hh, mm, 0);
+      const endDt = new Date(startDt.getTime() + 60 * 60000); // 預設 1 小時行程
+
+      const toICSDate = (dt) => {
+        return `${dt.getFullYear()}${String(dt.getMonth() + 1).padStart(2, '0')}${String(dt.getDate()).padStart(2, '0')}T${String(dt.getHours()).padStart(2, '0')}${String(dt.getMinutes()).padStart(2, '0')}00`;
+      };
+
+      const leadMins = entry.reminderMinutes >= 0 ? entry.reminderMinutes : 15;
+      const escapeICS = (str) => (str || '').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\n/g, '\\n');
+
+      const icsLines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//PersonalCalendarMemo//ZH-TW',
+        'BEGIN:VEVENT',
+        `UID:${entry.id}@personal-memo.local`,
+        `DTSTAMP:${toICSDate(new Date())}`,
+        `DTSTART:${toICSDate(startDt)}`,
+        `DTEND:${toICSDate(endDt)}`,
+        `SUMMARY:${escapeICS(entry.title)}`,
+        `LOCATION:${escapeICS(entry.location)}`,
+        `DESCRIPTION:${escapeICS(entry.notes)}`,
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:${escapeICS(entry.title)}`,
+        `TRIGGER:-PT${leadMins}M`,
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+
+      const blob = new Blob([icsLines], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `預約提醒_${entry.date}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      showToast('📲 請在彈出視窗點選「加入全部」，鎖屏就會準時震動響鈴！');
+    }
+
+    // ==================== 月曆渲染與操作 ====================
+    function renderCalendar() {
+      const monthLabel = document.getElementById('calendar-month-label');
+      monthLabel.textContent = `${currentViewYear}年 ${currentViewMonth + 1}月`;
+
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      const firstDayOfMonth = new Date(currentViewYear, currentViewMonth, 1).getDay();
+      const daysInMonth = new Date(currentViewYear, currentViewMonth + 1, 0).getDate();
+      const todayStr = formatDateISO(new Date());
+
+      // 前置空白格
+      for (let i = 0; i < firstDayOfMonth; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'h-12';
+        grid.appendChild(emptyCell);
+      }
+
+      // 每一天格子
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${currentViewYear}-${String(currentViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayEntries = entries.filter(e => e.date === dateStr);
+        const hasAppointment = dayEntries.some(e => e.type === 'appointment');
+        const hasMemo = dayEntries.some(e => e.type === 'memo');
+
+        const isSelected = dateStr === selectedDateStr;
+        const isToday = dateStr === todayStr;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          selectedDateStr = dateStr;
+          renderCalendar();
+          renderDailyList();
+        };
+
+        let baseClass = 'h-12 rounded-xl flex flex-col items-center justify-center relative transition active:scale-95 ';
+        if (isSelected) {
+          baseClass += 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-200';
+        } else if (isToday) {
+          baseClass += 'bg-indigo-50 text-indigo-700 font-bold border border-indigo-200';
+        } else {
+          baseClass += 'hover:bg-slate-100 text-slate-800 font-medium';
+        }
+        btn.className = baseClass;
+
+        const numSpan = document.createElement('span');
+        numSpan.className = 'text-sm leading-none';
+        numSpan.textContent = day;
+        btn.appendChild(numSpan);
+
+        // 指示小圓點
+        if (hasAppointment || hasMemo) {
+          const dotsWrap = document.createElement('div');
+          dotsWrap.className = 'flex items-center gap-1 mt-1.5';
+          if (hasAppointment) {
+            const dotA = document.createElement('span');
+            dotA.className = `w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-indigo-600'}`;
+            dotsWrap.appendChild(dotA);
+          }
+          if (hasMemo) {
+            const dotM = document.createElement('span');
+            dotM.className = `w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-emerald-200' : 'bg-emerald-500'}`;
+            dotsWrap.appendChild(dotM);
+          }
+          btn.appendChild(dotsWrap);
+        } else {
+          const spacer = document.createElement('div');
+          spacer.className = 'h-1.5 mt-1.5';
+          btn.appendChild(spacer);
+        }
+
+        grid.appendChild(btn);
+      }
+    }
+
+    function changeMonth(delta) {
+      currentViewMonth += delta;
+      if (currentViewMonth < 0) {
+        currentViewMonth = 11;
+        currentViewYear--;
+      } else if (currentViewMonth > 11) {
+        currentViewMonth = 0;
+        currentViewYear++;
+      }
+      renderCalendar();
+    }
+
+    function goToToday() {
+      const now = new Date();
+      currentViewYear = now.getFullYear();
+      currentViewMonth = now.getMonth();
+      selectedDateStr = formatDateISO(now);
+      renderCalendar();
+      renderDailyList();
+    }
+
+    // ==================== 項目卡片建構器 ====================
+    function createEntryCard(entry, showDateBadge = false) {
+      const isAppt = entry.type === 'appointment';
+      const card = document.createElement('div');
+      card.className = `bg-white rounded-2xl p-4 shadow-sm border transition ${
+        entry.completed ? 'border-slate-200/60 opacity-65' : 'border-slate-200/90'
+      }`;
+
+      const reminderLabelMap = {
+        '-1': '無響鈴',
+        '0': '準時響鈴',
+        '5': '提前 5 分鐘',
+        '15': '提前 15 分鐘',
+        '30': '提前 30 分鐘',
+        '60': '提前 1 小時'
+      };
+
+      const badgeHtml = isAppt
+        ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">
+             📅 ${entry.time || '全天'}
+           </span>`
+        : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">
+             📝 隨手記事
+           </span>`;
+
+      const dateBadgeHtml = showDateBadge
+        ? `<span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg">${entry.date} (${getChineseWeekday(entry.date)})</span>`
+        : '';
+
+      const reminderChip = isAppt
+        ? `<span class="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg">🔔 ${reminderLabelMap[String(entry.reminderMinutes)] || '準時'}</span>`
+        : '';
+
+      card.innerHTML = `
+        <div class="flex items-start gap-3">
+          <!-- 完成勾選按鈕 -->
+          <button onclick="toggleComplete('${entry.id}')" aria-label="標記完成"
+            class="mt-0.5 w-6 h-6 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition ${
+              entry.completed
+                ? 'bg-emerald-500 border-emerald-500 text-white'
+                : 'border-slate-300 hover:border-indigo-500'
+            }">
+            ${entry.completed ? '✓' : ''}
+          </button>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+              ${badgeHtml}
+              ${dateBadgeHtml}
+              ${reminderChip}
+            </div>
+
+            <h4 class="text-base font-bold text-slate-900 break-words ${entry.completed ? 'line-through text-slate-400' : ''}">
+              ${escapeHTML(entry.title)}
+            </h4>
+
+            ${entry.location ? `
+              <div class="text-xs font-medium text-slate-600 mt-1 flex items-center gap-1">
+                <span>📍</span> <span>${escapeHTML(entry.location)}</span>
+              </div>
+            ` : ''}
+
+            ${entry.notes ? `
+              <p class="text-sm text-slate-600 mt-2 bg-slate-50 rounded-xl p-2.5 leading-relaxed whitespace-pre-line break-words">
+                ${escapeHTML(entry.notes)}
+              </p>
+            ` : ''}
+
+            <!-- 操作按鈕列 -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100">
+              ${isAppt ? `
+                <button onclick="addToIPhoneLockScreen('${entry.id}')"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition active:scale-95">
+                  <span>📲</span> 加入 iPhone 鎖屏提醒
+                </button>
+              ` : '<span></span>'}
+
+              <div class="flex items-center gap-1.5 ml-auto">
+                <button onclick="openEntryModal('${entry.id}')"
+                  class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                  編輯
+                </button>
+                <button onclick="deleteEntry('${entry.id}')"
+                  class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition">
+                  刪除
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      return card;
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // 渲染當日列表
+    function renderDailyList() {
+      const todayStr = formatDateISO(new Date());
+      const [y, m, d] = selectedDateStr.split('-').map(Number);
+      const prefix = selectedDateStr === todayStr ? '今天・' : '';
+      document.getElementById('selected-date-heading').textContent =
+        `${prefix}${m}月${d}日（${getChineseWeekday(selectedDateStr)}）`;
+
+      const listEl = document.getElementById('daily-items-list');
+      listEl.innerHTML = '';
+
+      const dayItems = entries
+        .filter(e => e.date === selectedDateStr)
+        .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+
+      document.getElementById('selected-date-sub').textContent = `共 ${dayItems.length} 筆預約與記事`;
+
+      if (dayItems.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+            <div class="text-3xl mb-2">🗓️</div>
+            <p class="text-sm font-semibold text-slate-600">這一天還沒有任何預約或記事</p>
+            <p class="text-xs text-slate-400 mt-1">點擊右上方「新增預約 / 記事」隨時記錄</p>
+          </div>
+        `;
+        return;
+      }
+
+      dayItems.forEach(item => {
+        listEl.appendChild(createEntryCard(item, false));
+      });
+    }
+
+    // 渲染全部記事與搜尋列表
+    function renderAllItemsList() {
+      const query = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const listEl = document.getElementById('all-items-list');
+      listEl.innerHTML = '';
+
+      let filtered = [...entries];
+      if (currentFilter === 'appointment') {
+        filtered = filtered.filter(e => e.type === 'appointment');
+      } else if (currentFilter === 'memo') {
+        filtered = filtered.filter(e => e.type === 'memo');
+      } else if (currentFilter === 'pending') {
+        filtered = filtered.filter(e => !e.completed);
+      }
+
+      if (query) {
+        filtered = filtered.filter(e =>
+          (e.title && e.title.toLowerCase().includes(query)) ||
+          (e.location && e.location.toLowerCase().includes(query)) ||
+          (e.notes && e.notes.toLowerCase().includes(query))
+        );
+      }
+
+      // 依日期與時間排序（最新在最前）
+      filtered.sort((a, b) => {
+        const cmpDate = b.date.localeCompare(a.date);
+        if (cmpDate !== 0) return cmpDate;
+        return (a.time || '99:99').localeCompare(b.time || '99:99');
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-semibold text-slate-500">找不到符合條件的記事或預約</p>
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(item => {
+        listEl.appendChild(createEntryCard(item, true));
+      });
+    }
+
+    function setFilterType(type) {
+      currentFilter = type;
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        if (btn.dataset.filter === type) {
+          btn.className = 'filter-chip px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition';
+        } else {
+          btn.className = 'filter-chip px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 transition';
+        }
+      });
+      renderAllItemsList();
+    }
+
+    function renderAll() {
+      renderCalendar();
+      renderDailyList();
+      renderAllItemsList();
+    }
+
+    // ==================== 新增 / 編輯 / 刪除表單邏輯 ====================
+    function openEntryModal(editId = null) {
+      unlockAudioContext(false);
+      const modal = document.getElementById('entry-modal');
+      const form = document.getElementById('entry-form');
+      form.reset();
+
+      if (editId) {
+        const entry = entries.find(e => e.id === editId);
+        if (!entry) return;
+        document.getElementById('modal-title').textContent = '編輯預約 / 記事';
+        document.getElementById('entry-id').value = entry.id;
+        document.querySelector(`input[name="entryType"][value="${entry.type}"]`).checked = true;
+        document.getElementById('entry-title').value = entry.title;
+        document.getElementById('entry-date').value = entry.date;
+        document.getElementById('entry-time').value = entry.time || '';
+        document.getElementById('entry-reminder').value = String(entry.reminderMinutes ?? 15);
+        document.getElementById('entry-location').value = entry.location || '';
+        document.getElementById('entry-notes').value = entry.notes || '';
+      } else {
+        document.getElementById('modal-title').textContent = '新增預約 / 記事';
+        document.getElementById('entry-id').value = '';
+        document.getElementById('entry-date').value = selectedDateStr;
+        // 預設下一個整點或半點時間
+        const now = new Date();
+        const nextHour = String((now.getHours() + 1) % 24).padStart(2, '0');
+        document.getElementById('entry-time').value = `${nextHour}:00`;
+        document.getElementById('entry-reminder').value = '15';
+      }
+
+      toggleAppointmentFields();
+      modal.classList.remove('hidden');
+    }
+
+    function closeEntryModal() {
+      document.getElementById('entry-modal').classList.add('hidden');
+    }
+
+    function toggleAppointmentFields() {
+      const selectedType = document.querySelector('input[name="entryType"]:checked').value;
+      const timeWrapper = document.getElementById('time-field-wrapper');
+      const reminderWrapper = document.getElementById('reminder-field-wrapper');
+      const timeInput = document.getElementById('entry-time');
+
+      if (selectedType === 'appointment') {
+        timeWrapper.classList.remove('hidden');
+        reminderWrapper.classList.remove('hidden');
+        timeInput.required = true;
+      } else {
+        timeWrapper.classList.add('hidden');
+        reminderWrapper.classList.add('hidden');
+        timeInput.required = false;
+      }
+    }
+
+    function handleSaveEntry(e) {
+      e.preventDefault();
+      unlockAudioContext(false);
+
+      const id = document.getElementById('entry-id').value;
+      const type = document.querySelector('input[name="entryType"]:checked').value;
+      const title = document.getElementById('entry-title').value.trim();
+      const date = document.getElementById('entry-date').value;
+      const time = type === 'appointment' ? document.getElementById('entry-time').value : '';
+      const reminderMinutes = type === 'appointment' ? Number(document.getElementById('entry-reminder').value) : -1;
+      const location = document.getElementById('entry-location').value.trim();
+      const notes = document.getElementById('entry-notes').value.trim();
+
+      if (!title || !date) return;
+
+      if (id) {
+        const idx = entries.findIndex(item => item.id === id);
+        if (idx !== -1) {
+          entries[idx] = {
+            ...entries[idx],
+            type,
+            title,
+            date,
+            time,
+            reminderMinutes,
+            location,
+            notes,
+            notified: false // 修改後重新允許提醒
+          };
+        }
+        showToast('✅ 已更新紀錄');
+      } else {
+        entries.push({
+          id: 'item-' + Date.now(),
+          type,
+          title,
+          date,
+          time,
+          reminderMinutes,
+          location,
+          notes,
+          completed: false,
+          notified: false
+        });
+        showToast('✅ 已新增至行事曆記事簿');
+      }
+
+      selectedDateStr = date;
+      const [y, m] = date.split('-').map(Number);
+      currentViewYear = y;
+      currentViewMonth = m - 1;
+
+      saveData();
+      closeEntryModal();
+      renderAll();
+    }
+
+    function toggleComplete(id) {
+      const entry = entries.find(e => e.id === id);
+      if (entry) {
+        entry.completed = !entry.completed;
+        saveData();
+        renderAll();
+        showToast(entry.completed ? '🎉 已標記為完成' : '已恢復為未完成');
+      }
+    }
+
+    function deleteEntry(id) {
+      entries = entries.filter(e => e.id !== id);
+      saveData();
+      renderAll();
+      showToast('🗑️ 已刪除該筆紀錄');
+    }
+
+    // ==================== 分頁切換與備份功能 ====================
+    function switchTab(tabName) {
+      ['calendar', 'notes', 'settings'].forEach(name => {
+        const sec = document.getElementById(`tab-${name}`);
+        const nav = document.getElementById(`nav-${name}`);
+        if (name === tabName) {
+          sec.classList.remove('hidden');
+          nav.classList.remove('text-slate-400', 'font-medium');
+          nav.classList.add('text-indigo-600', 'font-bold');
+        } else {
+          sec.classList.add('hidden');
+          nav.classList.remove('text-indigo-600', 'font-bold');
+          nav.classList.add('text-slate-400', 'font-medium');
+        }
+      });
+      if (tabName === 'notes') renderAllItemsList();
+    }
+
+    function exportDataJSON() {
+      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `行事曆記事備份_${formatDateISO(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('📤 已匯出備份檔案');
+    }
+
+    function importDataJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            entries = imported;
+            saveData();
+            renderAll();
+            showToast(`📥 成功還原 ${entries.length} 筆資料！`);
+          } else {
+            showToast('⚠️ 備份檔格式不正確');
+          }
+        } catch (err) {
+          showToast('⚠️ 無法讀取此備份檔案');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-message');
+      text.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2800);
+    }
+
+    // 啟動應用程式
+    window.addEventListener('DOMContentLoaded', () => {
+      initData();
+      renderAll();
+      startSchedulerLoop();
+    });
+  </script>
+</body>
+</html>
