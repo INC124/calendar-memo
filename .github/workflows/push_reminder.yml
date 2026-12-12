@@ -1,0 +1,35 @@
+name: Check Reminders & Send Web Push
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: push-reminder-check
+  cancel-in-progress: false
+
+jobs:
+  check-and-push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run push worker
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_CLAIMS_SUB: ${{ secrets.VAPID_CLAIMS_SUB }}
+          EVENTS_COLLECTION: "calendar_memo_items"
+          SUBSCRIPTIONS_COLLECTION: "push_subscriptions"
+        run: python push_worker.py
