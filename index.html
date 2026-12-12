@@ -1,1187 +1,487 @@
 <!DOCTYPE html>
-<html lang="zh-Hant-TW">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>行事曆記事簿</title>
+
+  <!-- PWA 設定 -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="行事曆記事簿" />
-  <title>隨身行事曆與預約提醒簿（雲端同步版）</title>
-  <!-- 載入 Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 載入 Google Fonts 思源黑體與 Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="記事行事曆" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3652/3652191.png" />
+
   <style>
-    body {
-      font-family: 'Noto Sans TC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-weak: #eff6ff;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --border: #e2e8f0;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
     }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      font-size: 16px;
+      line-height: 1.5;
     }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
-    @keyframes ringShake {
-      0%, 100% { transform: rotate(0deg); }
-      15% { transform: rotate(14deg); }
-      30% { transform: rotate(-14deg); }
-      45% { transform: rotate(10deg); }
-      60% { transform: rotate(-10deg); }
-      75% { transform: rotate(5deg); }
-      85% { transform: rotate(-5deg); }
+
+    header h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
     }
-    .animate-ring {
-      animation: ringShake 1.2s ease-in-out infinite;
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    .pb-safe {
-      padding-bottom: calc(env(safe-area-inset-bottom, 16px) + 76px);
+
+    button {
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 12px;
+      cursor: pointer;
     }
-    .nav-safe {
-      padding-bottom: env(safe-area-inset-bottom, 12px);
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.danger {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+
+    button.small {
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 17px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .status-badge.ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 16px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .item-row {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .item-title {
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .item-meta {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tab-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .tab-btn {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 10px 6px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      background: var(--primary-weak);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 全螢幕提醒彈窗 */
+    .alarm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      background: rgba(15, 23, 42, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .alarm-box {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+<body>
+  <header>
+    <h1>行事曆記事簿</h1>
+    <div class="header-actions">
+      <button id="btnEnableSound" class="small" type="button">🔔 啟用響鈴</button>
+      <span id="syncStatus" class="status-badge">本機模式</span>
+    </div>
+  </header>
 
-  <!-- 主容器：手機版最佳化寬度，桌機上亦居中呈現類 App 視窗 -->
-  <div id="app" class="max-w-lg mx-auto min-h-screen bg-slate-50 shadow-xl relative flex flex-col">
-
-    <!-- 頂部固定狀態列、同步徽章與即時倒數橫幅 -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 pt-3 pb-2.5">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2 truncate">
-              <span class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-indigo-600 text-white shadow-sm flex-shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
-                  <line x1="16" y1="2" x2="16" y2="6"></line>
-                  <line x1="8" y1="2" x2="8" y2="6"></line>
-                  <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
-              </span>
-              行事曆記事簿
-            </h1>
+  <main>
+    <!-- 分頁 1：預約與行事曆 -->
+    <section id="tab-calendar">
+      <div class="card">
+        <h2>新增預約提醒</h2>
+        <form id="eventForm">
+          <div class="form-group">
+            <label for="evTitle">預約名稱 / 對象</label>
+            <input id="evTitle" type="text" placeholder="例如：與牙醫預約回診" required />
           </div>
-          <p id="header-clock" class="text-xs text-slate-500 mt-0.5 font-medium">載入時間中...</p>
-          <!-- 雲端同步狀態徽章 -->
-          <div class="mt-1">
-            <button onclick="switchTab('settings')" id="sync-status-badge"
-              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 transition active:scale-95">
-              <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-              <span id="sync-status-text">本機快取模式（尚未設定 Firebase）</span>
-            </button>
+          <div class="form-group">
+            <label for="evDateTime">預約日期與時間</label>
+            <input id="evDateTime" type="datetime-local" required />
           </div>
-        </div>
-
-        <!-- 啟用響鈴按鈕 -->
-        <button id="audio-unlock-btn" onclick="unlockAudioContext(true)"
-          class="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm bg-amber-50 text-amber-800 border border-amber-200 active:scale-95">
-          <span id="audio-status-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-          <span id="audio-status-text">啟用響鈴</span>
-        </button>
+          <div class="form-group">
+            <label for="evNote">備註記事</label>
+            <textarea id="evNote" placeholder="地點、攜帶物品或注意事項..."></textarea>
+          </div>
+          <button class="primary" type="submit" style="width:100%;">儲存預約</button>
+        </form>
       </div>
 
-      <!-- 下一筆即將到來的預約倒數提示條 -->
-      <div id="next-event-banner" class="mt-2.5 hidden rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white p-2.5 shadow-sm">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="flex-shrink-0 w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center text-sm">⏰</span>
-            <div class="min-w-0">
-              <div class="text-[11px] text-indigo-100 font-medium" id="next-event-countdown">即將到來</div>
-              <div class="text-sm font-bold truncate" id="next-event-title">預約標題</div>
-            </div>
-          </div>
-          <button onclick="jumpToNextEvent()" class="flex-shrink-0 text-xs bg-white/20 hover:bg-white/30 px-2.5 py-1.5 rounded-lg font-semibold transition">
-            查看
-          </button>
-        </div>
+      <div class="card">
+        <h2>預約清單</h2>
+        <div id="eventList"></div>
       </div>
-    </header>
+    </section>
 
-    <!-- 主要內容區域 -->
-    <main class="flex-1 px-4 pt-3 pb-safe overflow-y-auto">
-
-      <!-- ==================== 分頁 1：行事曆與當日排程 ==================== -->
-      <section id="tab-calendar" class="space-y-4">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5">
-          <!-- 月份切換列 -->
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-1.5">
-              <button onclick="changeMonth(-1)" aria-label="上個月"
-                class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <polyline points="15 18 9 12 15 6"></polyline>
-                </svg>
-              </button>
-              <h2 id="calendar-month-label" class="text-lg font-bold text-slate-900 px-2 min-w-[125px] text-center">
-                2026年 12月
-              </h2>
-              <button onclick="changeMonth(1)" aria-label="下個月"
-                class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 flex items-center justify-center text-slate-700 transition">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                  <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-              </button>
-            </div>
-            <button onclick="goToToday()"
-              class="px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:scale-95 text-sm font-semibold transition">
-              回到今天
-            </button>
+    <!-- 分頁 2：記事本 -->
+    <section id="tab-memo" class="hidden">
+      <div class="card">
+        <h2>快速記事</h2>
+        <form id="memoForm">
+          <div class="form-group">
+            <label for="memoTitle">記事標題</label>
+            <input id="memoTitle" type="text" placeholder="想記下什麼事？" required />
           </div>
-
-          <!-- 星期標頭 -->
-          <div class="grid grid-cols-7 text-center text-xs font-semibold text-slate-400 mb-1.5">
-            <div class="text-rose-500">日</div>
-            <div>一</div>
-            <div>二</div>
-            <div>三</div>
-            <div>四</div>
-            <div>五</div>
-            <div class="text-indigo-500">六</div>
-          </div>
-
-          <!-- 日期格子網格 -->
-          <div id="calendar-grid" class="grid grid-cols-7 gap-1 text-center"></div>
-
-          <!-- 圖例說明 -->
-          <div class="flex items-center justify-end gap-4 mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500">
-            <span class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-indigo-600"></span> 預約行程
-            </span>
-            <span class="flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> 隨手記事
-            </span>
-          </div>
-        </div>
-
-        <!-- 選取日期的行程與記事標題列 -->
-        <div class="flex items-center justify-between pt-1">
-          <div>
-            <h3 id="selected-date-heading" class="text-base font-bold text-slate-900">今天・12月12日（週六）</h3>
-            <p id="selected-date-sub" class="text-xs text-slate-500">共 0 筆預約與記事</p>
-          </div>
-          <button onclick="openEntryModal('appointment')"
-            class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-sm font-semibold shadow-md shadow-indigo-200 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            新增預約 / 記事
-          </button>
-        </div>
-
-        <!-- 當日項目清單 -->
-        <div id="daily-items-list" class="space-y-3"></div>
-
-        <!-- iPhone 鎖定畫面提醒小秘訣 -->
-        <div class="bg-blue-50/90 border border-blue-200/80 rounded-2xl p-3.5 text-xs text-blue-900 leading-relaxed">
-          <div class="font-bold text-sm text-blue-950 flex items-center gap-1.5 mb-1">
-            <span>💡</span> iPhone 鎖定畫面震動與響鈴小秘訣
-          </div>
-          <p class="text-blue-800">
-            當本網頁開啟時，時間一到會自動響鈴震動；若您要把 iPhone 螢幕關掉放口袋，請點選預約卡片上的
-            <span class="font-bold underline">「加入 iPhone 鎖屏提醒 (.ics)」</span>，即可交由 iPhone 系統在鎖定畫面準時震動響鈴。
-          </p>
-        </div>
-      </section>
-
-      <!-- ==================== 分頁 2：記事本（Memos） ==================== -->
-      <section id="tab-notes" class="hidden space-y-4">
-        <!-- 快速新增記事卡片 -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
-              <span>📝</span> 快速新增隨手記事
-            </h2>
-            <span class="text-[11px] text-slate-400 font-medium">即時同步雲端</span>
-          </div>
-
-          <form onsubmit="handleQuickMemoSubmit(event)" class="space-y-2.5">
-            <input id="quick-memo-title" type="text" required placeholder="輸入記事內容或待辦事項..."
-              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-emerald-500 focus:outline-none text-sm transition" />
-            <div class="flex items-center gap-2">
-              <select id="quick-memo-category"
-                class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold focus:outline-none">
-                <option value="一般">🏷️ 一般</option>
-                <option value="預約備忘">📅 預約備忘</option>
-                <option value="生活">🌿 生活</option>
-              </select>
-              <input id="quick-memo-note" type="text" placeholder="補充備註（選填）"
-                class="flex-1 px-3 py-2 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-emerald-500 focus:outline-none text-xs transition" />
-              <button type="submit"
-                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-sm transition">
-                加入記事
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <!-- 搜尋與分類篩選卡片 -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-3">
-          <div class="relative">
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-            <input id="search-input" type="text" oninput="renderAllItemsList()" placeholder="搜尋記事標題、分類、地點或備註..."
-              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:outline-none text-sm transition" />
-          </div>
-
-          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
-            <button onclick="setFilterType('all')" data-filter="all"
-              class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition whitespace-nowrap">
-              全部顯示
-            </button>
-            <button onclick="setFilterType('memo')" data-filter="memo"
-              class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 transition whitespace-nowrap">
-              📝 記事本
-            </button>
-            <button onclick="setFilterType('appointment')" data-filter="appointment"
-              class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 transition whitespace-nowrap">
-              📅 預約行程
-            </button>
-            <button onclick="setFilterType('cat-一般')" data-filter="cat-一般"
-              class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 transition whitespace-nowrap">
-              一般
-            </button>
-            <button onclick="setFilterType('cat-預約備忘')" data-filter="cat-預約備忘"
-              class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 transition whitespace-nowrap">
-              預約備忘
-            </button>
-            <button onclick="setFilterType('cat-生活')" data-filter="cat-生活"
-              class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 transition whitespace-nowrap">
-              生活
-            </button>
-          </div>
-        </div>
-
-        <!-- 記事與紀錄列表 -->
-        <div id="all-items-list" class="space-y-3"></div>
-      </section>
-
-      <!-- ==================== 分頁 3：提醒與同步（Alerts & Sync） ==================== -->
-      <section id="tab-settings" class="hidden space-y-4">
-
-        <!-- Firebase Firestore 雲端設定面板 -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-base font-bold text-slate-900 flex items-center gap-1.5">
-                <span>☁️</span> Firebase Firestore 雲端同步設定
-              </h2>
-              <p class="text-xs text-slate-500 mt-0.5">比照個人記帳本將紀錄存於 Firestore，並自動快取至本機備援</p>
-            </div>
-          </div>
-
-          <div>
-            <label for="firestore-collection-input" class="block text-xs font-bold text-slate-700 mb-1">
-              Firestore 集合名稱（Collection）
-            </label>
-            <input id="firestore-collection-input" type="text" value="calendar_memo_items"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-none text-sm font-mono" />
-          </div>
-
-          <div>
-            <label for="firebase-config-textarea" class="block text-xs font-bold text-slate-700 mb-1">
-              Firebase Config JSON（可直接貼上或修改，儲存後立即連線）
-            </label>
-            <textarea id="firebase-config-textarea" rows="6" spellcheck="false"
-              placeholder='例如：&#10;{&#10;  "apiKey": "你的-apiKey",&#10;  "authDomain": "你的專案.firebaseapp.com",&#10;  "projectId": "你的專案-id",&#10;  "storageBucket": "你的專案.appspot.com",&#10;  "messagingSenderId": "123456789",&#10;  "appId": "1:123456789:web:abcdef"&#10;}'
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-xs font-mono leading-relaxed"></textarea>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <button onclick="saveAndConnectFirebase()"
-              class="py-3 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs shadow-sm transition">
-              💾 儲存並連線 Firestore
-            </button>
-            <button onclick="clearFirebaseConfig()"
-              class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold text-xs transition">
-              清除設定（改用本機快取）
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-500 leading-relaxed">
-            提示：您也可以直接在程式碼頂部的 <code class="bg-slate-100 px-1 rounded">FIREBASE_CONFIG</code> 填入設定後上傳至 GitHub Pages，所有裝置開啟都會自動連線。
-          </p>
-        </div>
-
-        <!-- 響音與震動測試面板 -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-4">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">🔔 提醒響音與震動設定</h2>
-            <p class="text-xs text-slate-500 mt-0.5">選擇預約提醒鈴聲，並測試手機音量與震動效果</p>
-          </div>
-
-          <div class="space-y-2">
-            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60">
-              <div class="flex items-center gap-2.5">
-                <input type="radio" name="ringtone" value="chime" checked onchange="saveTonePreference(this.value)" class="w-4 h-4 text-indigo-600" />
-                <div>
-                  <div class="text-sm font-semibold text-slate-900">清脆風鈴聲（推薦）</div>
-                  <div class="text-xs text-slate-500">溫和清晰的三連音，容易察覺</div>
-                </div>
-              </div>
-              <button type="button" onclick="previewTone('chime')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-indigo-600 active:scale-95">
-                試聽
-              </button>
-            </label>
-
-            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60">
-              <div class="flex items-center gap-2.5">
-                <input type="radio" name="ringtone" value="classic" onchange="saveTonePreference(this.value)" class="w-4 h-4 text-indigo-600" />
-                <div>
-                  <div class="text-sm font-semibold text-slate-900">經典電話鬧鈴</div>
-                  <div class="text-xs text-slate-500">節奏明確，適合重要約會提醒</div>
-                </div>
-              </div>
-              <button type="button" onclick="previewTone('classic')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-indigo-600 active:scale-95">
-                試聽
-              </button>
-            </label>
-
-            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60">
-              <div class="flex items-center gap-2.5">
-                <input type="radio" name="ringtone" value="marimba" onchange="saveTonePreference(this.value)" class="w-4 h-4 text-indigo-600" />
-                <div>
-                  <div class="text-sm font-semibold text-slate-900">輕快木琴聲</div>
-                  <div class="text-xs text-slate-500">活潑明亮的提醒音階</div>
-                </div>
-              </div>
-              <button type="button" onclick="previewTone('marimba')" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-indigo-600 active:scale-95">
-                試聽
-              </button>
-            </label>
-          </div>
-
-          <button onclick="testFullAlarm()"
-            class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-sm shadow-md shadow-indigo-200 flex items-center justify-center gap-2 transition">
-            <span>🔊</span> 立即模擬預約時間到（測試響音＋畫面）
-          </button>
-        </div>
-
-        <!-- JSON 匯出與匯入備份 -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">💾 JSON 備份與還原</h2>
-            <p class="text-xs text-slate-500 mt-0.5">隨時匯出 JSON 備份檔，或匯入還原至本機與雲端</p>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <button onclick="exportDataJSON()"
-              class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
-              <span>📤</span> 匯出 JSON 備份
-            </button>
-            <label class="py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition">
-              <span>📥</span> 匯入 JSON 還原
-              <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
-            </label>
-          </div>
-        </div>
-
-      </section>
-    </main>
-
-    <!-- 底部 3 頁籤導覽列 -->
-    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 nav-safe">
-      <div class="max-w-lg mx-auto grid grid-cols-3">
-        <button onclick="switchTab('calendar')" id="nav-calendar"
-          class="nav-btn flex flex-col items-center justify-center py-2 text-indigo-600 font-bold transition">
-          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
-            <line x1="16" y1="2" x2="16" y2="6"></line>
-            <line x1="8" y1="2" x2="8" y2="6"></line>
-            <line x1="3" y1="10" x2="21" y2="10"></line>
-          </svg>
-          <span class="text-xs">行事曆</span>
-        </button>
-
-        <button onclick="switchTab('notes')" id="nav-notes"
-          class="nav-btn flex flex-col items-center justify-center py-2 text-slate-400 hover:text-slate-600 font-medium transition">
-          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <line x1="16" y1="13" x2="8" y2="13"></line>
-            <line x1="16" y1="17" x2="8" y2="17"></line>
-          </svg>
-          <span class="text-xs">記事本</span>
-        </button>
-
-        <button onclick="switchTab('settings')" id="nav-settings"
-          class="nav-btn flex flex-col items-center justify-center py-2 text-slate-400 hover:text-slate-600 font-medium transition">
-          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-          </svg>
-          <span class="text-xs">提醒與同步</span>
-        </button>
-      </div>
-    </nav>
-
-    <!-- ==================== 新增 / 編輯預約與記事彈窗 ==================== -->
-    <div id="entry-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center">
-      <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-          <h3 id="modal-title" class="text-lg font-bold text-slate-900">新增預約 / 記事</h3>
-          <button onclick="closeEntryModal()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-lg font-bold">
-            ✕
-          </button>
-        </div>
-
-        <form id="entry-form" onsubmit="handleSaveEntry(event)" class="space-y-4 mt-4">
-          <input type="hidden" id="entry-id" />
-
-          <!-- 類型切換 -->
-          <div>
-            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">紀錄類型</label>
-            <div class="grid grid-cols-2 gap-2.5">
-              <label class="cursor-pointer">
-                <input type="radio" name="entryType" value="appointment" checked onchange="toggleAppointmentFields()" class="peer hidden" />
-                <div class="py-2.5 px-3 rounded-xl border-2 border-slate-200 text-center text-sm font-bold text-slate-600 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition">
-                  📅 預約行程
-                </div>
-              </label>
-              <label class="cursor-pointer">
-                <input type="radio" name="entryType" value="memo" onchange="toggleAppointmentFields()" class="peer hidden" />
-                <div class="py-2.5 px-3 rounded-xl border-2 border-slate-200 text-center text-sm font-bold text-slate-600 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 transition">
-                  📝 隨手記事
-                </div>
-              </label>
-            </div>
-          </div>
-
-          <!-- 標題 -->
-          <div>
-            <label for="entry-title" class="block text-sm font-bold text-slate-700 mb-1">標題 / 預約事項 *</label>
-            <input id="entry-title" type="text" required placeholder="例如：與陳先生碰面、牙醫回診、買牛奶..."
-              class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none text-base" />
-          </div>
-
-          <!-- 日期與時間 -->
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label for="entry-date" class="block text-sm font-bold text-slate-700 mb-1">日期 *</label>
-              <input id="entry-date" type="date" required
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-none text-sm bg-white" />
-            </div>
-            <div id="time-field-wrapper">
-              <label for="entry-time" class="block text-sm font-bold text-slate-700 mb-1">預約時間 *</label>
-              <input id="entry-time" type="time"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-none text-sm bg-white" />
-            </div>
-          </div>
-
-          <!-- 提前提醒分鐘數 -->
-          <div id="reminder-field-wrapper">
-            <label for="entry-reminder" class="block text-sm font-bold text-slate-700 mb-1">響音與震動提醒時間</label>
-            <select id="entry-reminder"
-              class="w-full px-3.5 py-3 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-none text-sm bg-white">
-              <option value="0">準時提醒（0 分鐘）</option>
-              <option value="5">提前 5 分鐘提醒</option>
-              <option value="15" selected>提前 15 分鐘提醒</option>
-              <option value="30">提前 30 分鐘提醒</option>
-              <option value="60">提前 1 小時提醒</option>
-              <option value="-1">不需響鈴提醒</option>
-            </select>
-          </div>
-
-          <!-- 記事分類（僅記事顯示） -->
-          <div id="category-field-wrapper" class="hidden">
-            <label for="entry-category" class="block text-sm font-bold text-slate-700 mb-1">記事分類</label>
-            <select id="entry-category"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:outline-none text-sm bg-white">
+          <div class="form-group">
+            <label for="memoCategory">分類</label>
+            <select id="memoCategory">
               <option value="一般">一般</option>
               <option value="預約備忘">預約備忘</option>
               <option value="生活">生活</option>
             </select>
           </div>
-
-          <!-- 對象或地點 -->
-          <div>
-            <label for="entry-location" class="block text-sm font-bold text-slate-700 mb-1">預約對象 / 地點（選填）</label>
-            <input id="entry-location" type="text" placeholder="例如：星巴克門市、王小姐 0912-345-678"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-none text-sm" />
+          <div class="form-group">
+            <label for="memoContent">詳細內容</label>
+            <textarea id="memoContent" placeholder="輸入記事內容..."></textarea>
           </div>
-
-          <!-- 備註 -->
-          <div>
-            <label for="entry-notes" class="block text-sm font-bold text-slate-700 mb-1">備註內容（選填）</label>
-            <textarea id="entry-notes" rows="3" placeholder="寫下需要攜帶的文件、注意事項或隨手筆記..."
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:outline-none text-sm"></textarea>
-          </div>
-
-          <!-- 儲存按鈕 -->
-          <div class="pt-2 flex gap-2.5">
-            <button type="button" onclick="closeEntryModal()"
-              class="flex-1 py-3.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">
-              取消
-            </button>
-            <button type="submit"
-              class="flex-[2] py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-200">
-              儲存紀錄
-            </button>
-          </div>
+          <button class="primary" type="submit" style="width:100%;">新增記事</button>
         </form>
       </div>
-    </div>
 
-    <!-- ==================== 全螢幕響鈴提醒彈窗 ==================== -->
-    <div id="alarm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-5">
-      <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center shadow-2xl border-4 border-indigo-500 space-y-5">
-        <div class="w-20 h-20 mx-auto rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-4xl animate-ring shadow-inner">
-          🔔
+      <div class="card">
+        <h2>我的記事</h2>
+        <div class="form-group">
+          <input id="memoSearch" type="search" placeholder="搜尋關鍵字..." />
         </div>
-        <div>
-          <span class="inline-block px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold mb-2">
-            預約時間提醒
-          </span>
-          <h3 id="alarm-modal-title" class="text-2xl font-bold text-slate-900 leading-snug">
-            預約標題
-          </h3>
-          <p id="alarm-modal-time" class="text-base font-semibold text-indigo-600 mt-1">
-            今日 14:30
-          </p>
-          <p id="alarm-modal-detail" class="text-sm text-slate-600 mt-2 bg-slate-50 p-3 rounded-xl">
-            地點與備註
-          </p>
-        </div>
+        <div id="memoList"></div>
+      </div>
+    </section>
 
-        <div class="space-y-2.5 pt-2">
-          <button onclick="dismissAlarm()"
-            class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-base shadow-lg shadow-indigo-200 transition">
-            知道了
-          </button>
-          <button onclick="snoozeAlarm()"
-            class="w-full py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-semibold text-sm transition">
-            💤 5 分鐘後再提醒
-          </button>
+    <!-- 分頁 3：提醒與同步 -->
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <h2>PWA 系統推播設定（iPhone 鎖屏通知）</h2>
+        <p class="muted">
+          請先將本頁「加入主畫面」並從主畫面圖示開啟，再填入 VAPID Public Key 並點擊下方按鈕啟用系統推播。
+        </p>
+        <div class="form-group">
+          <label>Service Worker 狀態：<span id="swStatus" class="status-badge">檢查中...</span></label>
+          <label style="margin-top:6px;">通知權限狀態：<span id="permStatus" class="status-badge">檢查中...</span></label>
+        </div>
+        <div class="form-group">
+          <label for="vapidPublicKeyInput">VAPID Public Key</label>
+          <input id="vapidPublicKeyInput" type="text" placeholder="貼上你的 VAPID Public Key" />
+        </div>
+        <div class="form-group">
+          <label for="pushColInput">推播訂閱儲存集合（Firestore Collection）</label>
+          <input id="pushColInput" type="text" value="push_subscriptions" />
+        </div>
+        <button id="btnSubscribePush" class="primary" type="button" style="width:100%;">📲 啟用 PWA 系統推播並存入雲端</button>
+        <div id="pushMessage" class="muted" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <h2>Firebase Firestore 雲端同步</h2>
+        <p class="muted">貼上你的 Firebase Web 設定 JSON，讓預約與記事存入雲端資料庫。</p>
+        <div class="form-group">
+          <label for="colInput">資料集合名稱（Collection）</label>
+          <input id="colInput" type="text" value="calendar_memo_items" />
+        </div>
+        <div class="form-group">
+          <label for="firebaseConfigInput">Firebase Config (JSON)</label>
+          <textarea id="firebaseConfigInput" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+        </div>
+        <div class="item-actions">
+          <button id="btnSaveFirebase" class="primary" type="button">儲存並連線 Firestore</button>
+          <button id="btnDisconnectFirebase" type="button">切回本機快取</button>
         </div>
       </div>
-    </div>
+    </section>
+  </main>
 
-    <!-- ==================== 輕量提示訊息 Toast ==================== -->
-    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none transition-all duration-300">
-      <div id="toast-message" class="bg-slate-900/90 text-white text-sm font-medium px-4 py-2.5 rounded-2xl shadow-lg backdrop-blur-xs whitespace-nowrap">
-        已儲存
+  <!-- 底部三頁籤 -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="calendar" type="button">📅 行事曆</button>
+    <button class="tab-btn" data-tab="memo" type="button">📝 記事本</button>
+    <button class="tab-btn" data-tab="settings" type="button">⚙️ 提醒與同步</button>
+  </nav>
+
+  <!-- 畫面開啟時的提醒彈窗 -->
+  <div id="alarmOverlay" class="alarm-overlay hidden">
+    <div class="alarm-box">
+      <div style="font-size:36px;">⏰</div>
+      <h2 id="alarmTitle" style="margin:8px 0;">預約時間到了</h2>
+      <p id="alarmTime" class="muted"></p>
+      <p id="alarmNote"></p>
+      <div class="item-actions" style="justify-content:center; margin-top:16px;">
+        <button id="btnSnooze" type="button">5 分鐘後再提醒</button>
+        <button id="btnDismissAlarm" class="primary" type="button">知道了</button>
       </div>
     </div>
-
   </div>
 
-  <!-- ==================== Firebase Firestore 雲端同步與主程式邏輯 ==================== -->
-  <script type="module">
-    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import {
-      getFirestore,
-      collection,
-      onSnapshot,
-      addDoc,
-      updateDoc,
-      deleteDoc,
-      doc,
-      writeBatch
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-    // =========================================================================
-    // 【重要】Firebase 設定區塊（可直接填入您的 Firebase Config，或於網頁「提醒與同步」分頁貼上）
-    // =========================================================================
-    const FIREBASE_CONFIG = {
-      apiKey: "",
-      authDomain: "",
-      projectId: "",
-      storageBucket: "",
-      messagingSenderId: "",
-      appId: ""
-    };
+  <script>
+    const LOCAL_KEY = "calendar_memo_cache_v1";
+    const FB_CFG_KEY = "calendar_memo_fb_config_v1";
+    const FB_COL_KEY = "calendar_memo_fb_col_v1";
+    const VAPID_KEY_STORAGE = "calendar_memo_vapid_pub_v1";
+    const PUSH_COL_STORAGE = "calendar_memo_push_col_v1";
 
-    // 預設 Firestore 集合名稱（亦可於「提醒與同步」分頁修改）
-    const DEFAULT_COLLECTION_NAME = "calendar_memo_items";
-
-    // 本機快取與設定鍵值
-    const CACHE_KEY = "calendar_memo_cache_v1";
-    const USER_CONFIG_KEY = "calendar_memo_firebase_config_v1";
-    const USER_COLLECTION_KEY = "calendar_memo_firestore_col_v1";
-    const TONE_KEY = "calendar_memo_tone_v1";
-
-    // 應用程式狀態
-    let entries = [];
-    let currentViewYear = new Date().getFullYear();
-    let currentViewMonth = new Date().getMonth();
-    let selectedDateStr = formatDateISO(new Date());
-    let currentFilter = "all";
-    let selectedTone = localStorage.getItem(TONE_KEY) || "chime";
-
-    // Firestore 連線狀態
+    let state = loadLocalState();
+    let soundEnabled = false;
+    let audioCtx = null;
+    let swRegistration = null;
     let db = null;
     let unsubscribeSnapshot = null;
-    let isCloudConnected = false;
+    let activeAlarmItem = null;
 
-    // Web Audio API 音效引擎狀態
-    let audioCtx = null;
-    let isAudioUnlocked = false;
-    let activeAlarmInterval = null;
-    let activeAlarmEntryId = null;
-
-    // 格式化日期 YYYY-MM-DD
-    function formatDateISO(dateObj) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-      const d = String(dateObj.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
-    }
-
-    function getChineseWeekday(dateStr) {
-      const days = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
-      const [y, m, d] = dateStr.split("-").map(Number);
-      return days[new Date(y, m - 1, d).getDay()];
-    }
-
-    // 取得生效中的 Firebase Config 與集合名稱
-    function getEffectiveFirebaseConfig() {
-      const savedConfigStr = localStorage.getItem(USER_CONFIG_KEY);
-      if (savedConfigStr) {
-        try {
-          const parsed = JSON.parse(savedConfigStr);
-          if (parsed && parsed.apiKey && parsed.projectId) return parsed;
-        } catch (e) {}
-      }
-      if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId) {
-        return FIREBASE_CONFIG;
-      }
-      return null;
-    }
-
-    function getEffectiveCollectionName() {
-      const savedCol = (localStorage.getItem(USER_COLLECTION_KEY) || "").trim();
-      return savedCol || DEFAULT_COLLECTION_NAME;
-    }
-
-    // 更新同步狀態徽章顯示
-    function updateSyncStatus(statusType, customText = "") {
-      const dot = document.getElementById("sync-status-dot");
-      const text = document.getElementById("sync-status-text");
-      const badge = document.getElementById("sync-status-badge");
-
-      if (statusType === "connected") {
-        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 transition active:scale-95";
-        dot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
-        text.textContent = customText || "已連線 Firestore 同步中";
-      } else if (statusType === "offline") {
-        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200 transition active:scale-95";
-        dot.className = "w-2 h-2 rounded-full bg-rose-500";
-        text.textContent = customText || "離線／重連中";
-      } else {
-        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 transition active:scale-95";
-        dot.className = "w-2 h-2 rounded-full bg-amber-500";
-        text.textContent = customText || "本機快取模式（尚未設定 Firebase）";
-      }
-    }
-
-    // 本機快取讀寫
-    function saveLocalCache(items) {
+    function loadLocalState() {
       try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify(items));
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { events: [], memos: [] };
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
       } catch (e) {}
     }
 
-    function loadLocalCache() {
-      try {
-        const raw = localStorage.getItem(CACHE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-        }
-      } catch (e) {}
-
-      // 若首次使用且無任何本機快取，建立兩筆示範資料
-      const today = new Date();
-      const soon = new Date(today.getTime() + 30 * 60000);
-      const soonTime = `${String(soon.getHours()).padStart(2, "0")}:${String(soon.getMinutes()).padStart(2, "0")}`;
-      return [
-        {
-          id: "demo-appt-1",
-          type: "appointment",
-          title: "範例預約：與林小姐討論合作",
-          date: formatDateISO(today),
-          time: soonTime,
-          reminderMinutes: 15,
-          category: "預約備忘",
-          location: "市區咖啡廳",
-          notes: "可點選下方「加入 iPhone 鎖屏提醒 (.ics)」測試鎖屏鬧鐘。",
-          pinned: true,
-          completed: false,
-          notified: false,
-          updatedAt: Date.now()
-        },
-        {
-          id: "demo-memo-1",
-          type: "memo",
-          title: "隨手記事：採買水果與日常用品",
-          date: formatDateISO(today),
-          time: "",
-          reminderMinutes: -1,
-          category: "生活",
-          location: "",
-          notes: "香蕉、牛奶、洗碗精。",
-          pinned: false,
-          completed: false,
-          notified: false,
-          updatedAt: Date.now()
-        }
-      ];
-    }
-
-    // 初始化 / 重新連線 Firebase Firestore 即時監聽
-    async function initFirestoreSync() {
-      if (unsubscribeSnapshot) {
-        unsubscribeSnapshot();
-        unsubscribeSnapshot = null;
-      }
-
-      const config = getEffectiveFirebaseConfig();
-      const colName = getEffectiveCollectionName();
-
-      if (!config) {
-        isCloudConnected = false;
-        db = null;
-        updateSyncStatus("local", "本機快取模式（尚未設定 Firebase）");
-        return;
-      }
-
-      try {
-        // 若已有舊的 Firebase App 實例，先清理後重建以套用新設定
-        const existingApps = getApps();
-        for (const app of existingApps) {
-          await deleteApp(app);
-        }
-
-        const app = initializeApp(config);
-        db = getFirestore(app);
-        const colRef = collection(db, colName);
-
-        updateSyncStatus("offline", "正在連線 Firestore...");
-
-        unsubscribeSnapshot = onSnapshot(
-          colRef,
-          (snapshot) => {
-            const cloudItems = [];
-            snapshot.forEach((docSnap) => {
-              const data = docSnap.data();
-              cloudItems.push({
-                ...data,
-                id: docSnap.id
-              });
-            });
-            entries = cloudItems;
-            saveLocalCache(entries);
-            isCloudConnected = true;
-            updateSyncStatus("connected", `已連線 Firestore（${colName}）`);
-            renderAll();
-          },
-          (error) => {
-            console.error("Firestore 監聽錯誤:", error);
-            isCloudConnected = false;
-            updateSyncStatus("offline", "離線／重連中（使用本機快取）");
-          }
-        );
-      } catch (err) {
-        console.error("初始化 Firestore 失敗:", err);
-        isCloudConnected = false;
-        updateSyncStatus("offline", "Firestore 設定有誤，改用本機快取");
-      }
-    }
-
-    // 同步表單設定值至「提醒與同步」分頁輸入框
-    function populateSyncSettingsUI() {
-      document.getElementById("firestore-collection-input").value = getEffectiveCollectionName();
-      const savedConfigStr = localStorage.getItem(USER_CONFIG_KEY);
-      if (savedConfigStr) {
-        document.getElementById("firebase-config-textarea").value = savedConfigStr;
-      } else if (FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey) {
-        document.getElementById("firebase-config-textarea").value = JSON.stringify(FIREBASE_CONFIG, null, 2);
-      } else {
-        document.getElementById("firebase-config-textarea").value = "";
-      }
-    }
-
-    // 儲存 Firebase Config 與集合名稱並連線
-    window.saveAndConnectFirebase = async function () {
-      const rawText = document.getElementById("firebase-config-textarea").value.trim();
-      const colName = document.getElementById("firestore-collection-input").value.trim() || DEFAULT_COLLECTION_NAME;
-
-      if (!rawText) {
-        showToast("⚠️ 請先貼上 Firebase Config JSON");
-        return;
-      }
-
-      try {
-        // 允許使用者貼上 JS 物件或標準 JSON（簡單容錯處理）
-        let parsed = null;
-        try {
-          parsed = JSON.parse(rawText);
-        } catch {
-          // 若貼上的是 JS 物件格式（例如 const firebaseConfig = { ... }），嘗試萃取花括號內容
-          const match = rawText.match(/\{[\s\S]*\}/);
-          if (!match) throw new Error("找不到物件結構");
-          parsed = Function(`"use strict"; return (${match[0]});`)();
-        }
-
-        if (!parsed || !parsed.apiKey || !parsed.projectId) {
-          showToast("⚠️ 設定需包含 apiKey 與 projectId");
-          return;
-        }
-
-        localStorage.setItem(USER_CONFIG_KEY, JSON.stringify(parsed, null, 2));
-        localStorage.setItem(USER_COLLECTION_KEY, colName);
-        showToast("☁️ 正在連線至 Firebase Firestore...");
-        await initFirestoreSync();
-      } catch (err) {
-        showToast("⚠️ JSON 格式無法解析，請檢查括號與引號");
-      }
-    };
-
-    window.clearFirebaseConfig = async function () {
-      localStorage.removeItem(USER_CONFIG_KEY);
-      localStorage.removeItem(USER_COLLECTION_KEY);
-      document.getElementById("firebase-config-textarea").value = "";
-      document.getElementById("firestore-collection-input").value = DEFAULT_COLLECTION_NAME;
-      showToast("已清除自訂 Firebase 設定，改用本機快取");
-      await initFirestoreSync();
-    };
-
-    // ==================== CRUD（Firestore 雲端 + 本機快取備援） ====================
-    async function createRecord(recordData) {
-      const payload = {
-        ...recordData,
-        updatedAt: Date.now()
-      };
-
-      if (db && isCloudConnected) {
-        try {
-          const colRef = collection(db, getEffectiveCollectionName());
-          await addDoc(colRef, payload);
-          return;
-        } catch (err) {
-          console.error("寫入 Firestore 失敗，改存本機快取:", err);
-          updateSyncStatus("offline", "離線／重連中（已存本機）");
-        }
-      }
-
-      // 本機快取模式或離線備援
-      const localItem = { ...payload, id: "local-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6) };
-      entries.push(localItem);
-      saveLocalCache(entries);
-      renderAll();
-    }
-
-    async function updateRecord(id, patchData) {
-      const updatedFields = {
-        ...patchData,
-        updatedAt: Date.now()
-      };
-
-      if (db && isCloudConnected && !String(id).startsWith("local-")) {
-        try {
-          const docRef = doc(db, getEffectiveCollectionName(), id);
-          await updateDoc(docRef, updatedFields);
-          return;
-        } catch (err) {
-          console.error("更新 Firestore 失敗:", err);
-          updateSyncStatus("offline", "離線／重連中");
-        }
-      }
-
-      entries = entries.map((item) => (item.id === id ? { ...item, ...updatedFields } : item));
-      saveLocalCache(entries);
-      renderAll();
-    }
-
-    async function deleteRecord(id) {
-      if (db && isCloudConnected && !String(id).startsWith("local-")) {
-        try {
-          const docRef = doc(db, getEffectiveCollectionName(), id);
-          await deleteDoc(docRef);
-          return;
-        } catch (err) {
-          console.error("刪除 Firestore 文件失敗:", err);
-          updateSyncStatus("offline", "離線／重連中");
-        }
-      }
-
-      entries = entries.filter((item) => item.id !== id);
-      saveLocalCache(entries);
-      renderAll();
-    }
-
-    // ==================== Web Audio API 響音與震動系統 ====================
-    window.unlockAudioContext = function (showFeedback = false) {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!audioCtx && AudioCtx) {
-          audioCtx = new AudioCtx();
-        }
-        if (audioCtx && audioCtx.state === "suspended") {
-          audioCtx.resume();
-        }
-        if (audioCtx) {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          gain.gain.value = 0.001;
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.05);
-        }
-        isAudioUnlocked = true;
-        const btn = document.getElementById("audio-unlock-btn");
-        const dot = document.getElementById("audio-status-dot");
-        const txt = document.getElementById("audio-status-text");
-        btn.className = "flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all bg-emerald-50 text-emerald-700 border border-emerald-200";
-        dot.className = "w-2 h-2 rounded-full bg-emerald-500";
-        txt.textContent = "響鈴已啟用";
-
-        if (showFeedback) {
-          previewTone(selectedTone);
-          triggerVibration();
-          showToast("🔔 已啟用響鈴與震動提醒！");
-        }
-      } catch (e) {
-        console.warn("音訊解鎖異常:", e);
-      }
-    };
-
-    function triggerVibration() {
-      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-        try {
-          navigator.vibrate([400, 150, 400, 150, 600]);
-        } catch (e) {}
-      }
-    }
-
-    window.previewTone = function (toneName) {
-      window.unlockAudioContext(false);
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-
-      if (toneName === "chime") {
-        [1046.5, 1318.5, 1568.0].forEach((f, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(f, now + idx * 0.18);
-          gain.gain.setValueAtTime(0.001, now + idx * 0.18);
-          gain.gain.exponentialRampToValueAtTime(0.35, now + idx * 0.18 + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.18 + 0.55);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + idx * 0.18);
-          osc.stop(now + idx * 0.18 + 0.6);
+    // 頁籤切換
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["calendar", "memo", "settings"].forEach((t) => {
+          document.getElementById("tab-" + t).classList.toggle("hidden", t !== target);
         });
-      } else if (toneName === "classic") {
-        [880, 1108.73, 880, 1108.73].forEach((f, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(f, now + idx * 0.14);
-          gain.gain.setValueAtTime(0.3, now + idx * 0.14);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.12);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + idx * 0.14);
-          osc.stop(now + idx * 0.14 + 0.13);
-        });
-      } else {
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(f, now + idx * 0.12);
-          gain.gain.setValueAtTime(0.4, now + idx * 0.12);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.25);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + idx * 0.12);
-          osc.stop(now + idx * 0.12 + 0.28);
-        });
-      }
-    };
-
-    window.saveTonePreference = function (val) {
-      selectedTone = val;
-      localStorage.setItem(TONE_KEY, val);
-      window.previewTone(val);
-    };
-
-    function triggerAlarmModal(entry) {
-      activeAlarmEntryId = entry.id;
-      document.getElementById("alarm-modal-title").textContent = entry.title;
-      document.getElementById("alarm-modal-time").textContent = `${entry.date} ${entry.time || ""}`;
-      const details = [];
-      if (entry.location) details.push(`📍 ${entry.location}`);
-      if (entry.notes) details.push(entry.notes);
-      document.getElementById("alarm-modal-detail").textContent =
-        details.length > 0 ? details.join(" ｜ ") : "已到達預約提醒時間";
-
-      document.getElementById("alarm-modal").classList.remove("hidden");
-      window.previewTone(selectedTone);
-      triggerVibration();
-
-      if (activeAlarmInterval) clearInterval(activeAlarmInterval);
-      activeAlarmInterval = setInterval(() => {
-        window.previewTone(selectedTone);
-        triggerVibration();
-      }, 2200);
-    }
-
-    window.dismissAlarm = function () {
-      if (activeAlarmInterval) {
-        clearInterval(activeAlarmInterval);
-        activeAlarmInterval = null;
-      }
-      document.getElementById("alarm-modal").classList.add("hidden");
-      activeAlarmEntryId = null;
-    };
-
-    window.snoozeAlarm = async function () {
-      const targetId = activeAlarmEntryId;
-      window.dismissAlarm();
-      if (!targetId || targetId === "test-alarm") {
-        showToast("💤 已設定 5 分鐘後再提醒");
-        return;
-      }
-      const entry = entries.find((e) => e.id === targetId);
-      if (entry) {
-        const snoozeDt = new Date(Date.now() + 5 * 60000);
-        await updateRecord(entry.id, {
-          date: formatDateISO(snoozeDt),
-          time: `${String(snoozeDt.getHours()).padStart(2, "0")}:${String(snoozeDt.getMinutes()).padStart(2, "0")}`,
-          reminderMinutes: 0,
-          notified: false
-        });
-        showToast("💤 已延後 5 分鐘再次提醒");
-      }
-    };
-
-    window.testFullAlarm = function () {
-      triggerAlarmModal({
-        id: "test-alarm",
-        title: "測試預約：與王先生見面",
-        date: formatDateISO(new Date()),
-        time: "現在",
-        location: "市區咖啡廳",
-        notes: "網頁開啟時，時間到達就會像這樣響鈴並跳出提醒視窗！"
+        updatePushStatusUI();
       });
-    };
+    });
 
-    // ==================== 排程背景檢查器（每秒檢查預約提醒與倒數） ====================
-    function startSchedulerLoop() {
-      function tick() {
-        const now = new Date();
-        const todayStr = formatDateISO(now);
-        const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}`;
-        document.getElementById("header-clock").textContent = `${todayStr}（${getChineseWeekday(todayStr)}） ${timeStr}`;
-
-        let upcomingEvent = null;
-        let minDiffMs = Infinity;
-
-        entries.forEach((entry) => {
-          if (entry.completed || entry.type !== "appointment" || !entry.time) return;
-          const [y, m, d] = entry.date.split("-").map(Number);
-          const [hh, mm] = entry.time.split(":").map(Number);
-          const eventTime = new Date(y, m - 1, d, hh, mm, 0);
-          const diffMs = eventTime.getTime() - now.getTime();
-
-          if (diffMs > -60000 && diffMs < 24 * 3600 * 1000 && diffMs < minDiffMs) {
-            minDiffMs = diffMs;
-            upcomingEvent = { entry, diffMs };
-          }
-
-          const leadMin = typeof entry.reminderMinutes === "number" ? entry.reminderMinutes : 15;
-          if (!entry.notified && leadMin >= 0) {
-            const triggerMs = eventTime.getTime() - leadMin * 60000;
-            if (now.getTime() >= triggerMs && now.getTime() <= eventTime.getTime() + 10 * 60000) {
-              entry.notified = true;
-              saveLocalCache(entries);
-              updateRecord(entry.id, { notified: true });
-              triggerAlarmModal(entry);
-            }
-          }
-        });
-
-        const banner = document.getElementById("next-event-banner");
-        if (upcomingEvent) {
-          banner.classList.remove("hidden");
-          const minsLeft = Math.ceil(upcomingEvent.diffMs / 60000);
-          let countdownText = "";
-          if (minsLeft <= 0) {
-            countdownText = "🔴 預約時間已到！";
-          } else if (minsLeft < 60) {
-            countdownText = `⏳ 距離預約還有 ${minsLeft} 分鐘（${upcomingEvent.entry.time}）`;
-          } else {
-            const hrs = Math.floor(minsLeft / 60);
-            const rem = minsLeft % 60;
-            countdownText = `⏳ 距離預約還有 ${hrs} 小時 ${rem} 分（${upcomingEvent.entry.time}）`;
-          }
-          document.getElementById("next-event-countdown").textContent = countdownText;
-          document.getElementById("next-event-title").textContent = upcomingEvent.entry.title;
-          banner.dataset.date = upcomingEvent.entry.date;
-        } else {
-          banner.classList.add("hidden");
-        }
+    // 啟用響鈴音效
+    document.getElementById("btnEnableSound").addEventListener("click", () => {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        playBeep();
       }
+      if (navigator.vibrate) navigator.vibrate(200);
+      soundEnabled = true;
+      document.getElementById("btnEnableSound").textContent = "🔔 響鈴已啟用";
+    });
 
-      tick();
-      setInterval(tick, 1000);
+    function playBeep() {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.45);
     }
 
-    window.jumpToNextEvent = function () {
-      const banner = document.getElementById("next-event-banner");
-      if (banner.dataset.date) {
-        selectedDateStr = banner.dataset.date;
-        const [y, m] = selectedDateStr.split("-").map(Number);
-        currentViewYear = y;
-        currentViewMonth = m - 1;
-        window.switchTab("calendar");
-        renderAll();
-      }
-    };
-
-    // ==================== 加入 iPhone 鎖屏提醒 (.ics 含 VALARM) ====================
-    window.addToIPhoneLockScreen = function (id) {
-      const entry = entries.find((e) => e.id === id);
-      if (!entry) return;
-
-      const [y, m, d] = entry.date.split("-").map(Number);
-      const [hh, mm] = (entry.time || "09:00").split(":").map(Number);
-      const startDt = new Date(y, m - 1, d, hh, mm, 0);
-      const endDt = new Date(startDt.getTime() + 60 * 60000);
-
-      const fmtICS = (dt) =>
-        `${dt.getFullYear()}${String(dt.getMonth() + 1).padStart(2, "0")}${String(dt.getDate()).padStart(2, "0")}T${String(dt.getHours()).padStart(2, "0")}${String(dt.getMinutes()).padStart(2, "0")}00`;
-
-      const leadMins = entry.reminderMinutes >= 0 ? entry.reminderMinutes : 15;
-      const esc = (s) => (s || "").replace(/,/g, "\\,").replace(/;/g, "\\;").replace(/\n/g, "\\n");
+    // 產生 .ics 檔加入 iPhone 鎖屏行事曆提醒
+    function downloadICS(ev) {
+      const dt = new Date(ev.dateTime);
+      if (isNaN(dt.getTime())) return;
+      const pad = (n) => String(n).padStart(2, "0");
+      const fmtLocal = (d) =>
+        `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+      const endDt = new Date(dt.getTime() + 30 * 60 * 1000);
 
       const icsContent = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//CalendarMemo//iPhoneLockScreen//ZH-TW",
+        "PRODID:-//CalendarMemo//iPhone//ZH",
         "BEGIN:VEVENT",
-        `UID:${entry.id}@calendar-memo.local`,
-        `DTSTAMP:${fmtICS(new Date())}`,
-        `DTSTART:${fmtICS(startDt)}`,
-        `DTEND:${fmtICS(endDt)}`,
-        `SUMMARY:${esc(entry.title)}`,
-        `LOCATION:${esc(entry.location)}`,
-        `DESCRIPTION:${esc(entry.notes)}`,
+        `UID:${ev.id}@calendar-memo`,
+        `DTSTAMP:${fmtLocal(new Date())}`,
+        `DTSTART:${fmtLocal(dt)}`,
+        `DTEND:${fmtLocal(endDt)}`,
+        `SUMMARY:${(ev.title || "預約提醒").replace(/\n/g, " ")}`,
+        `DESCRIPTION:${(ev.note || "").replace(/\n/g, " ")}`,
         "BEGIN:VALARM",
+        "TRIGGER:-PT5M",
         "ACTION:DISPLAY",
-        `DESCRIPTION:${esc(entry.title)}`,
-        `TRIGGER:-PT${leadMins}M`,
+        "DESCRIPTION:預約提醒",
         "END:VALARM",
         "END:VEVENT",
         "END:VCALENDAR"
@@ -1191,555 +491,366 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `鎖屏提醒_${entry.date}.ics`;
+      a.download = `${ev.title || "reminder"}.ics`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-      showToast("📲 請點選「加入行事曆」，iPhone 鎖屏就會準時震動響鈴！");
-    };
-
-    // ==================== 月曆與清單渲染 ====================
-    function renderCalendar() {
-      document.getElementById("calendar-month-label").textContent = `${currentViewYear}年 ${currentViewMonth + 1}月`;
-      const grid = document.getElementById("calendar-grid");
-      grid.innerHTML = "";
-
-      const firstDay = new Date(currentViewYear, currentViewMonth, 1).getDay();
-      const daysInMonth = new Date(currentViewYear, currentViewMonth + 1, 0).getDate();
-      const todayStr = formatDateISO(new Date());
-
-      for (let i = 0; i < firstDay; i++) {
-        const empty = document.createElement("div");
-        empty.className = "h-12";
-        grid.appendChild(empty);
-      }
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dateStr = `${currentViewYear}-${String(currentViewMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-        const dayItems = entries.filter((e) => e.date === dateStr);
-        const hasAppt = dayItems.some((e) => e.type === "appointment");
-        const hasMemo = dayItems.some((e) => e.type === "memo");
-
-        const isSelected = dateStr === selectedDateStr;
-        const isToday = dateStr === todayStr;
-
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.onclick = () => {
-          selectedDateStr = dateStr;
-          renderCalendar();
-          renderDailyList();
-        };
-
-        let cls = "h-12 rounded-xl flex flex-col items-center justify-center relative transition active:scale-95 ";
-        if (isSelected) {
-          cls += "bg-indigo-600 text-white font-bold shadow-md shadow-indigo-200";
-        } else if (isToday) {
-          cls += "bg-indigo-50 text-indigo-700 font-bold border border-indigo-200";
-        } else {
-          cls += "hover:bg-slate-100 text-slate-800 font-medium";
-        }
-        btn.className = cls;
-
-        const numSpan = document.createElement("span");
-        numSpan.className = "text-sm leading-none";
-        numSpan.textContent = day;
-        btn.appendChild(numSpan);
-
-        if (hasAppt || hasMemo) {
-          const dots = document.createElement("div");
-          dots.className = "flex items-center gap-1 mt-1.5";
-          if (hasAppt) {
-            const d1 = document.createElement("span");
-            d1.className = `w-1.5 h-1.5 rounded-full ${isSelected ? "bg-white" : "bg-indigo-600"}`;
-            dots.appendChild(d1);
-          }
-          if (hasMemo) {
-            const d2 = document.createElement("span");
-            d2.className = `w-1.5 h-1.5 rounded-full ${isSelected ? "bg-emerald-200" : "bg-emerald-500"}`;
-            dots.appendChild(d2);
-          }
-          btn.appendChild(dots);
-        } else {
-          const sp = document.createElement("div");
-          sp.className = "h-1.5 mt-1.5";
-          btn.appendChild(sp);
-        }
-
-        grid.appendChild(btn);
-      }
     }
 
-    window.changeMonth = function (delta) {
-      currentViewMonth += delta;
-      if (currentViewMonth < 0) {
-        currentViewMonth = 11;
-        currentViewYear--;
-      } else if (currentViewMonth > 11) {
-        currentViewMonth = 0;
-        currentViewYear++;
+    // 渲染預約清單
+    function renderEvents() {
+      const container = document.getElementById("eventList");
+      const sorted = [...(state.events || [])].sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+      if (!sorted.length) {
+        container.innerHTML = `<p class="muted">目前還沒有預約提醒。</p>`;
+        return;
       }
-      renderCalendar();
-    };
+      container.innerHTML = sorted.map((ev) => `
+        <div class="item-row">
+          <div class="item-top">
+            <div>
+              <div class="item-title">${escapeHtml(ev.title)}</div>
+              <div class="item-meta">🕒 ${escapeHtml(ev.dateTime.replace("T", " "))}</div>
+              ${ev.note ? `<div class="item-meta">${escapeHtml(ev.note)}</div>` : ""}
+            </div>
+          </div>
+          <div class="item-actions">
+            <button class="small" type="button" onclick="window.handleICS('${ev.id}')">📲 加入 iPhone 鎖屏提醒 (.ics)</button>
+            <button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>
+          </div>
+        </div>
+      `).join("");
+    }
 
-    window.goToToday = function () {
-      const now = new Date();
-      currentViewYear = now.getFullYear();
-      currentViewMonth = now.getMonth();
-      selectedDateStr = formatDateISO(now);
-      renderCalendar();
-      renderDailyList();
-    };
+    // 渲染記事清單
+    function renderMemos() {
+      const kw = (document.getElementById("memoSearch").value || "").trim().toLowerCase();
+      const container = document.getElementById("memoList");
+      const filtered = (state.memos || []).filter((m) =>
+        !kw ||
+        (m.title || "").toLowerCase().includes(kw) ||
+        (m.content || "").toLowerCase().includes(kw) ||
+        (m.category || "").toLowerCase().includes(kw)
+      );
+      if (!filtered.length) {
+        container.innerHTML = `<p class="muted">沒有符合的記事。</p>`;
+        return;
+      }
+      container.innerHTML = filtered.map((m) => `
+        <div class="item-row">
+          <div class="item-title">[${escapeHtml(m.category || "一般")}] ${escapeHtml(m.title)}</div>
+          ${m.content ? `<div class="item-meta">${escapeHtml(m.content)}</div>` : ""}
+          <div class="item-actions">
+            <button class="small danger" type="button" onclick="window.deleteMemo('${m.id}')">刪除</button>
+          </div>
+        </div>
+      `).join("");
+    }
 
-    function escapeHTML(str) {
-      if (!str) return "";
-      return String(str)
+    function escapeHtml(str) {
+      return String(str || "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
 
-    function createEntryCard(entry, showDateBadge = false) {
-      const isAppt = entry.type === "appointment";
-      const card = document.createElement("div");
-      card.className = `bg-white rounded-2xl p-4 shadow-sm border transition ${
-        entry.completed ? "border-slate-200/60 opacity-65" : entry.pinned ? "border-amber-300 ring-1 ring-amber-200/60" : "border-slate-200/90"
-      }`;
-
-      const reminderMap = {
-        "-1": "無響鈴",
-        "0": "準時提醒",
-        "5": "提前 5 分鐘",
-        "15": "提前 15 分鐘",
-        "30": "提前 30 分鐘",
-        "60": "提前 1 小時"
-      };
-
-      const typeBadge = isAppt
-        ? `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">📅 ${escapeHTML(entry.time || "全天")}</span>`
-        : `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">📝 ${escapeHTML(entry.category || "一般")}</span>`;
-
-      const dateBadge = showDateBadge
-        ? `<span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg">${escapeHTML(entry.date)} (${getChineseWeekday(entry.date)})</span>`
-        : "";
-
-      const pinBadge = entry.pinned
-        ? `<span class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-lg">📌 置頂</span>`
-        : "";
-
-      const reminderBadge = isAppt
-        ? `<span class="text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg">🔔 ${reminderMap[String(entry.reminderMinutes ?? 15)] || "準時"}</span>`
-        : "";
-
-      card.innerHTML = `
-        <div class="flex items-start gap-3">
-          <button onclick="toggleComplete('${entry.id}')" aria-label="標記完成"
-            class="mt-0.5 w-6 h-6 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition ${
-              entry.completed ? "bg-emerald-500 border-emerald-500 text-white" : "border-slate-300 hover:border-indigo-500"
-            }">
-            ${entry.completed ? "✓" : ""}
-          </button>
-
-          <div class="flex-1 min-w-0">
-            <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
-              ${typeBadge}
-              ${pinBadge}
-              ${dateBadge}
-              ${reminderBadge}
-            </div>
-
-            <h4 class="text-base font-bold text-slate-900 break-words ${entry.completed ? "line-through text-slate-400" : ""}">
-              ${escapeHTML(entry.title)}
-            </h4>
-
-            ${entry.location ? `
-              <div class="text-xs font-medium text-slate-600 mt-1 flex items-center gap-1">
-                <span>📍</span> <span>${escapeHTML(entry.location)}</span>
-              </div>
-            ` : ""}
-
-            ${entry.notes ? `
-              <p class="text-sm text-slate-600 mt-2 bg-slate-50 rounded-xl p-2.5 leading-relaxed whitespace-pre-line break-words">
-                ${escapeHTML(entry.notes)}
-              </p>
-            ` : ""}
-
-            <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100">
-              <div class="flex items-center gap-1.5">
-                ${isAppt ? `
-                  <button onclick="addToIPhoneLockScreen('${entry.id}')"
-                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition active:scale-95">
-                    <span>📲</span> 加入 iPhone 鎖屏提醒 (.ics)
-                  </button>
-                ` : ""}
-                <button onclick="togglePin('${entry.id}')"
-                  class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold transition">
-                  ${entry.pinned ? "取消置頂" : "📌 置頂"}
-                </button>
-              </div>
-
-              <div class="flex items-center gap-1.5 ml-auto">
-                <button onclick="openEntryModal(null, '${entry.id}')"
-                  class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-                  編輯
-                </button>
-                <button onclick="deleteEntry('${entry.id}')"
-                  class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold transition">
-                  刪除
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-      return card;
-    }
-
-    function renderDailyList() {
-      const todayStr = formatDateISO(new Date());
-      const [, m, d] = selectedDateStr.split("-").map(Number);
-      const prefix = selectedDateStr === todayStr ? "今天・" : "";
-      document.getElementById("selected-date-heading").textContent =
-        `${prefix}${m}月${d}日（${getChineseWeekday(selectedDateStr)}）`;
-
-      const listEl = document.getElementById("daily-items-list");
-      listEl.innerHTML = "";
-
-      const dayItems = entries
-        .filter((e) => e.date === selectedDateStr)
-        .sort((a, b) => {
-          if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
-          return (a.time || "99:99").localeCompare(b.time || "99:99");
-        });
-
-      document.getElementById("selected-date-sub").textContent = `共 ${dayItems.length} 筆預約與記事`;
-
-      if (dayItems.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
-            <div class="text-3xl mb-2">🗓️</div>
-            <p class="text-sm font-semibold text-slate-600">這一天還沒有任何預約或記事</p>
-            <p class="text-xs text-slate-400 mt-1">點擊右上方「新增預約 / 記事」隨時記錄</p>
-          </div>
-        `;
-        return;
-      }
-
-      dayItems.forEach((item) => listEl.appendChild(createEntryCard(item, false)));
-    }
-
-    window.renderAllItemsList = function () {
-      const q = (document.getElementById("search-input").value || "").trim().toLowerCase();
-      const listEl = document.getElementById("all-items-list");
-      listEl.innerHTML = "";
-
-      let filtered = [...entries];
-      if (currentFilter === "memo") {
-        filtered = filtered.filter((e) => e.type === "memo");
-      } else if (currentFilter === "appointment") {
-        filtered = filtered.filter((e) => e.type === "appointment");
-      } else if (currentFilter.startsWith("cat-")) {
-        const catName = currentFilter.replace("cat-", "");
-        filtered = filtered.filter((e) => (e.category || "一般") === catName);
-      }
-
-      if (q) {
-        filtered = filtered.filter(
-          (e) =>
-            (e.title && e.title.toLowerCase().includes(q)) ||
-            (e.category && e.category.toLowerCase().includes(q)) ||
-            (e.location && e.location.toLowerCase().includes(q)) ||
-            (e.notes && e.notes.toLowerCase().includes(q))
-        );
-      }
-
-      filtered.sort((a, b) => {
-        if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
-        return (b.updatedAt || 0) - (a.updatedAt || 0);
-      });
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-            <p class="text-sm font-semibold text-slate-500">找不到符合條件的記事或預約</p>
-          </div>
-        `;
-        return;
-      }
-
-      filtered.forEach((item) => listEl.appendChild(createEntryCard(item, true)));
-    };
-
-    window.setFilterType = function (type) {
-      currentFilter = type;
-      document.querySelectorAll(".filter-chip").forEach((btn) => {
-        if (btn.dataset.filter === type) {
-          btn.className = "filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition whitespace-nowrap";
-        } else {
-          btn.className = "filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 transition whitespace-nowrap";
-        }
-      });
-      window.renderAllItemsList();
-    };
-
-    function renderAll() {
-      renderCalendar();
-      renderDailyList();
-      window.renderAllItemsList();
-    }
-
-    // ==================== 快速新增記事與表單操作 ====================
-    window.handleQuickMemoSubmit = async function (e) {
+    // 新增預約
+    document.getElementById("eventForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      window.unlockAudioContext(false);
-      const titleInput = document.getElementById("quick-memo-title");
-      const catInput = document.getElementById("quick-memo-category");
-      const noteInput = document.getElementById("quick-memo-note");
+      const title = document.getElementById("evTitle").value.trim();
+      const dateTime = document.getElementById("evDateTime").value;
+      const note = document.getElementById("evNote").value.trim();
+      if (!title || !dateTime) return;
 
-      const title = titleInput.value.trim();
+      const item = {
+        id: "ev_" + Date.now(),
+        type: "event",
+        title,
+        dateTime,
+        note,
+        reminded: false,
+        createdAt: new Date().toISOString()
+      };
+      state.events.push(item);
+      saveLocalState();
+      renderEvents();
+      await syncDocToFirestore(item);
+      e.target.reset();
+    });
+
+    // 新增記事
+    document.getElementById("memoForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("memoTitle").value.trim();
+      const category = document.getElementById("memoCategory").value;
+      const content = document.getElementById("memoContent").value.trim();
       if (!title) return;
 
-      await createRecord({
+      const item = {
+        id: "memo_" + Date.now(),
         type: "memo",
         title,
-        date: formatDateISO(new Date()),
-        time: "",
-        reminderMinutes: -1,
-        category: catInput.value || "一般",
-        location: "",
-        notes: noteInput.value.trim(),
-        pinned: false,
-        completed: false,
-        notified: false
-      });
-
-      titleInput.value = "";
-      noteInput.value = "";
-      showToast("📝 已新增隨手記事");
-    };
-
-    window.openEntryModal = function (defaultType = null, editId = null) {
-      window.unlockAudioContext(false);
-      const modal = document.getElementById("entry-modal");
-      const form = document.getElementById("entry-form");
-      form.reset();
-
-      if (editId) {
-        const entry = entries.find((e) => e.id === editId);
-        if (!entry) return;
-        document.getElementById("modal-title").textContent = "編輯預約 / 記事";
-        document.getElementById("entry-id").value = entry.id;
-        document.querySelector(`input[name="entryType"][value="${entry.type}"]`).checked = true;
-        document.getElementById("entry-title").value = entry.title;
-        document.getElementById("entry-date").value = entry.date;
-        document.getElementById("entry-time").value = entry.time || "";
-        document.getElementById("entry-reminder").value = String(entry.reminderMinutes ?? 15);
-        document.getElementById("entry-category").value = entry.category || "一般";
-        document.getElementById("entry-location").value = entry.location || "";
-        document.getElementById("entry-notes").value = entry.notes || "";
-      } else {
-        document.getElementById("modal-title").textContent = "新增預約 / 記事";
-        document.getElementById("entry-id").value = "";
-        const targetType = defaultType || "appointment";
-        document.querySelector(`input[name="entryType"][value="${targetType}"]`).checked = true;
-        document.getElementById("entry-date").value = selectedDateStr;
-        const now = new Date();
-        const nextHour = String((now.getHours() + 1) % 24).padStart(2, "0");
-        document.getElementById("entry-time").value = `${nextHour}:00`;
-        document.getElementById("entry-reminder").value = "15";
-        document.getElementById("entry-category").value = "一般";
-      }
-
-      window.toggleAppointmentFields();
-      modal.classList.remove("hidden");
-    };
-
-    window.closeEntryModal = function () {
-      document.getElementById("entry-modal").classList.add("hidden");
-    };
-
-    window.toggleAppointmentFields = function () {
-      const type = document.querySelector('input[name="entryType"]:checked').value;
-      const timeWrap = document.getElementById("time-field-wrapper");
-      const remWrap = document.getElementById("reminder-field-wrapper");
-      const catWrap = document.getElementById("category-field-wrapper");
-      const timeInput = document.getElementById("entry-time");
-
-      if (type === "appointment") {
-        timeWrap.classList.remove("hidden");
-        remWrap.classList.remove("hidden");
-        catWrap.classList.add("hidden");
-        timeInput.required = true;
-      } else {
-        timeWrap.classList.add("hidden");
-        remWrap.classList.add("hidden");
-        catWrap.classList.remove("hidden");
-        timeInput.required = false;
-      }
-    };
-
-    window.handleSaveEntry = async function (e) {
-      e.preventDefault();
-      window.unlockAudioContext(false);
-
-      const id = document.getElementById("entry-id").value;
-      const type = document.querySelector('input[name="entryType"]:checked').value;
-      const title = document.getElementById("entry-title").value.trim();
-      const date = document.getElementById("entry-date").value;
-      const time = type === "appointment" ? document.getElementById("entry-time").value : "";
-      const reminderMinutes = type === "appointment" ? Number(document.getElementById("entry-reminder").value) : -1;
-      const category = document.getElementById("entry-category").value || "一般";
-      const location = document.getElementById("entry-location").value.trim();
-      const notes = document.getElementById("entry-notes").value.trim();
-
-      if (!title || !date) return;
-
-      const recordData = {
-        type,
-        title,
-        date,
-        time,
-        reminderMinutes,
         category,
-        location,
-        notes,
-        notified: false
+        content,
+        createdAt: new Date().toISOString()
       };
+      state.memos.unshift(item);
+      saveLocalState();
+      renderMemos();
+      await syncDocToFirestore(item);
+      e.target.reset();
+    });
 
-      if (id) {
-        await updateRecord(id, recordData);
-        showToast("✅ 已更新紀錄");
-      } else {
-        await createRecord({
-          ...recordData,
-          pinned: false,
-          completed: false
-        });
-        showToast("✅ 已儲存紀錄");
+    document.getElementById("memoSearch").addEventListener("input", renderMemos);
+
+    window.handleICS = (id) => {
+      const ev = state.events.find((x) => x.id === id);
+      if (ev) downloadICS(ev);
+    };
+
+    window.deleteEvent = async (id) => {
+      state.events = state.events.filter((x) => x.id !== id);
+      saveLocalState();
+      renderEvents();
+      await deleteDocFromFirestore(id);
+    };
+
+    window.deleteMemo = async (id) => {
+      state.memos = state.memos.filter((x) => x.id !== id);
+      saveLocalState();
+      renderMemos();
+      await deleteDocFromFirestore(id);
+    };
+
+    // 網頁開啟時的提醒檢查
+    setInterval(() => {
+      const now = Date.now();
+      for (const ev of state.events || []) {
+        if (ev.reminded) continue;
+        const target = new Date(ev.dateTime).getTime();
+        if (!isNaN(target) && now >= target && now - target < 5 * 60 * 1000) {
+          ev.reminded = true;
+          saveLocalState();
+          triggerAlarm(ev);
+          break;
+        }
       }
+    }, 15000);
 
-      selectedDateStr = date;
-      const [y, m] = date.split("-").map(Number);
-      currentViewYear = y;
-      currentViewMonth = m - 1;
-
-      window.closeEntryModal();
-      renderAll();
-    };
-
-    window.toggleComplete = async function (id) {
-      const item = entries.find((e) => e.id === id);
-      if (!item) return;
-      await updateRecord(id, { completed: !item.completed });
-      showToast(item.completed ? "已恢復為未完成" : "🎉 已標記完成");
-    };
-
-    window.togglePin = async function (id) {
-      const item = entries.find((e) => e.id === id);
-      if (!item) return;
-      await updateRecord(id, { pinned: !item.pinned });
-      showToast(item.pinned ? "已取消置頂" : "📌 已置頂");
-    };
-
-    window.deleteEntry = async function (id) {
-      await deleteRecord(id);
-      showToast("🗑️ 已刪除該筆紀錄");
-    };
-
-    // ==================== 分頁切換與 JSON 備份還原 ====================
-    window.switchTab = function (tabName) {
-      ["calendar", "notes", "settings"].forEach((name) => {
-        const sec = document.getElementById(`tab-${name}`);
-        const nav = document.getElementById(`nav-${name}`);
-        if (name === tabName) {
-          sec.classList.remove("hidden");
-          nav.classList.remove("text-slate-400", "font-medium");
-          nav.classList.add("text-indigo-600", "font-bold");
-        } else {
-          sec.classList.add("hidden");
-          nav.classList.remove("text-indigo-600", "font-bold");
-          nav.classList.add("text-slate-400", "font-medium");
-        }
-      });
-      if (tabName === "notes") window.renderAllItemsList();
-      if (tabName === "settings") populateSyncSettingsUI();
-    };
-
-    window.exportDataJSON = function () {
-      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `calendar_memo_backup_${formatDateISO(new Date())}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast("📤 已匯出 JSON 備份檔");
-    };
-
-    window.importDataJSON = function (event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const imported = JSON.parse(e.target.result);
-          if (!Array.isArray(imported)) {
-            showToast("⚠️ JSON 檔案格式不正確");
-            return;
-          }
-          entries = imported;
-          saveLocalCache(entries);
-
-          if (db && isCloudConnected) {
-            const batch = writeBatch(db);
-            const colName = getEffectiveCollectionName();
-            imported.forEach((item) => {
-              const docId = item.id && !String(item.id).startsWith("local-") ? String(item.id) : doc(collection(db, colName)).id;
-              const { id: _ignore, ...rest } = item;
-              batch.set(doc(db, colName, docId), { ...rest, updatedAt: Date.now() });
-            });
-            await batch.commit();
-          }
-
-          renderAll();
-          showToast(`📥 成功匯入 ${imported.length} 筆資料！`);
-        } catch (err) {
-          showToast("⚠️ 無法讀取 JSON 備份檔");
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = "";
-    };
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const box = document.getElementById("toast-box");
-      const txt = document.getElementById("toast-message");
-      txt.textContent = msg;
-      box.classList.remove("hidden");
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        box.classList.add("hidden");
-      }, 2800);
+    function triggerAlarm(ev) {
+      activeAlarmItem = ev;
+      document.getElementById("alarmTitle").textContent = ev.title || "預約時間到了";
+      document.getElementById("alarmTime").textContent = "時間：" + (ev.dateTime || "").replace("T", " ");
+      document.getElementById("alarmNote").textContent = ev.note || "";
+      document.getElementById("alarmOverlay").classList.remove("hidden");
+      if (soundEnabled) playBeep();
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
     }
 
-    // ==================== 啟動應用程式 ====================
-    window.addEventListener("DOMContentLoaded", async () => {
-      const radio = document.querySelector(`input[name="ringtone"][value="${selectedTone}"]`);
-      if (radio) radio.checked = true;
-
-      entries = loadLocalCache();
-      saveLocalCache(entries);
-      populateSyncSettingsUI();
-      renderAll();
-      startSchedulerLoop();
-      await initFirestoreSync();
+    document.getElementById("btnDismissAlarm").addEventListener("click", () => {
+      document.getElementById("alarmOverlay").classList.add("hidden");
+      activeAlarmItem = null;
     });
+
+    document.getElementById("btnSnooze").addEventListener("click", () => {
+      if (activeAlarmItem) {
+        const nextDt = new Date(Date.now() + 5 * 60 * 1000);
+        const pad = (n) => String(n).padStart(2, "0");
+        activeAlarmItem.dateTime = `${nextDt.getFullYear()}-${pad(nextDt.getMonth() + 1)}-${pad(nextDt.getDate())}T${pad(nextDt.getHours())}:${pad(nextDt.getMinutes())}`;
+        activeAlarmItem.reminded = false;
+        saveLocalState();
+        renderEvents();
+      }
+      document.getElementById("alarmOverlay").classList.add("hidden");
+      activeAlarmItem = null;
+    });
+
+    // Firebase Firestore 連線與同步
+    function getCollectionName() {
+      return (document.getElementById("colInput").value || localStorage.getItem(FB_COL_KEY) || "calendar_memo_items").trim();
+    }
+
+    async function syncDocToFirestore(item) {
+      if (!db) return;
+      try {
+        await db.collection(getCollectionName()).doc(item.id).set(item);
+      } catch (err) {
+        console.error("Firestore 寫入失敗：", err);
+      }
+    }
+
+    async function deleteDocFromFirestore(id) {
+      if (!db) return;
+      try {
+        await db.collection(getCollectionName()).doc(id).delete();
+      } catch (err) {
+        console.error("Firestore 刪除失敗：", err);
+      }
+    }
+
+    function connectFirestore(cfgObj, colName) {
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(cfgObj);
+        }
+        db = firebase.firestore();
+        if (unsubscribeSnapshot) unsubscribeSnapshot();
+
+        unsubscribeSnapshot = db.collection(colName).onSnapshot((snap) => {
+          const events = [];
+          const memos = [];
+          snap.forEach((doc) => {
+            const d = doc.data();
+            if (d.type === "event") events.push(d);
+            else if (d.type === "memo") memos.push(d);
+          });
+          state = { events, memos };
+          saveLocalState();
+          renderEvents();
+          renderMemos();
+        });
+
+        const badge = document.getElementById("syncStatus");
+        badge.textContent = "Firestore 已連線";
+        badge.classList.add("ok");
+      } catch (err) {
+        alert("Firebase 連線失敗：" + err.message);
+      }
+    }
+
+    document.getElementById("btnSaveFirebase").addEventListener("click", () => {
+      const rawCfg = document.getElementById("firebaseConfigInput").value.trim();
+      const colName = document.getElementById("colInput").value.trim() || "calendar_memo_items";
+      try {
+        const cfgObj = JSON.parse(rawCfg);
+        localStorage.setItem(FB_CFG_KEY, JSON.stringify(cfgObj));
+        localStorage.setItem(FB_COL_KEY, colName);
+        connectFirestore(cfgObj, colName);
+      } catch (e) {
+        alert("Firebase Config 格式不是有效的 JSON，請重新檢查。");
+      }
+    });
+
+    document.getElementById("btnDisconnectFirebase").addEventListener("click", () => {
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      db = null;
+      localStorage.removeItem(FB_CFG_KEY);
+      const badge = document.getElementById("syncStatus");
+      badge.textContent = "本機模式";
+      badge.classList.remove("ok");
+    });
+
+    // PWA Service Worker 與 Web Push 訂閱
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    function updatePushStatusUI() {
+      const swBadge = document.getElementById("swStatus");
+      const permBadge = document.getElementById("permStatus");
+      if ("serviceWorker" in navigator) {
+        swBadge.textContent = swRegistration ? "已註冊" : "待註冊";
+        swBadge.classList.toggle("ok", Boolean(swRegistration));
+      } else {
+        swBadge.textContent = "不支援";
+      }
+
+      if ("Notification" in window) {
+        permBadge.textContent = Notification.permission;
+        permBadge.classList.toggle("ok", Notification.permission === "granted");
+      } else {
+        permBadge.textContent = "不支援";
+      }
+    }
+
+    async function initServiceWorker() {
+      if (!("serviceWorker" in navigator)) return;
+      try {
+        swRegistration = await navigator.serviceWorker.register("./service-worker.js");
+      } catch (err) {
+        console.error("Service Worker 註冊失敗：", err);
+      }
+      updatePushStatusUI();
+    }
+
+    document.getElementById("btnSubscribePush").addEventListener("click", async () => {
+      const msgEl = document.getElementById("pushMessage");
+      const vapidKey = document.getElementById("vapidPublicKeyInput").value.trim();
+      const pushCol = document.getElementById("pushColInput").value.trim() || "push_subscriptions";
+
+      localStorage.setItem(VAPID_KEY_STORAGE, vapidKey);
+      localStorage.setItem(PUSH_COL_STORAGE, pushCol);
+
+      if (!("Notification" in window) || !swRegistration || !("pushManager" in swRegistration)) {
+        msgEl.textContent = "此瀏覽器環境不支援 Web Push（iPhone 請先加入主畫面並從桌面圖示開啟）。";
+        return;
+      }
+      if (!vapidKey) {
+        msgEl.textContent = "請先輸入 VAPID Public Key。";
+        return;
+      }
+
+      try {
+        const perm = await Notification.requestPermission();
+        updatePushStatusUI();
+        if (perm !== "granted") {
+          msgEl.textContent = "未取得通知權限，請到 iPhone 設定確認通知權限。";
+          return;
+        }
+
+        const sub = await swRegistration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidKey)
+        });
+
+        const subJson = sub.toJSON();
+        const docId = btoa(subJson.endpoint).replace(/[^a-zA-Z0-9]/g, "").slice(-40) || ("sub_" + Date.now());
+
+        if (db) {
+          await db.collection(pushCol).doc(docId).set({
+            subscription: subJson,
+            userAgent: navigator.userAgent,
+            updatedAt: new Date().toISOString()
+          });
+          msgEl.textContent = "✅ 系統推播已啟用並存入 Firestore（集合：" + pushCol + "）。";
+        } else {
+          msgEl.textContent = "✅ 系統推播已啟用（尚未連線 Firestore，請先連線 Firestore 以保存訂閱）。";
+        }
+      } catch (err) {
+        msgEl.textContent = "啟用推播失敗：" + err.message;
+      }
+    });
+
+    // 初始化
+    (function init() {
+      const savedCfg = localStorage.getItem(FB_CFG_KEY);
+      const savedCol = localStorage.getItem(FB_COL_KEY);
+      if (savedCol) document.getElementById("colInput").value = savedCol;
+      if (savedCfg) {
+        document.getElementById("firebaseConfigInput").value = savedCfg;
+        try {
+          connectFirestore(JSON.parse(savedCfg), savedCol || "calendar_memo_items");
+        } catch (e) {}
+      }
+
+      const savedVapid = localStorage.getItem(VAPID_KEY_STORAGE);
+      const savedPushCol = localStorage.getItem(PUSH_COL_STORAGE);
+      if (savedVapid) document.getElementById("vapidPublicKeyInput").value = savedVapid;
+      if (savedPushCol) document.getElementById("pushColInput").value = savedPushCol;
+
+      renderEvents();
+      renderMemos();
+      initServiceWorker();
+    })();
   </script>
 </body>
 </html>
