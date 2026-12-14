@@ -89,6 +89,16 @@
       cursor: not-allowed;
     }
 
+    button.not-due-btn {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+
     button.primary {
       background: var(--primary);
       border-color: var(--primary);
@@ -105,6 +115,12 @@
       background: #dcfce7;
       border-color: #86efac;
       color: #166534;
+    }
+
+    button.archive-btn {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+      color: #1d4ed8;
     }
 
     button.danger {
@@ -176,6 +192,17 @@
     .status-badge.ok {
       background: #dcfce7;
       color: #166534;
+    }
+
+    .done-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #dbeafe;
+      color: #1e40af;
     }
 
     .ack-badge {
@@ -462,7 +489,7 @@
     <section id="tab-completed" class="hidden">
       <div class="card">
         <h2>已完成約會</h2>
-        <p class="muted">已到提醒時間且完成確認的預約會顯示在這裡。</p>
+        <p class="muted">已由主機手動歸檔，或於每天晚上 23:30 由主機自動歸檔的完成約會會顯示在這裡。</p>
         <div id="completedEventList"></div>
       </div>
     </section>
@@ -505,7 +532,7 @@
     <section id="tab-settings" class="hidden">
       <div class="card">
         <h2>本機裝置身分設定</h2>
-        <p class="muted">每台裝置可自訂名稱與類型，用來區分手機、平板或電腦，並在警示確認與延後提醒時顯示來源。</p>
+        <p class="muted">設定為「電腦／主機」可進行手動歸檔並執行每天晚上 23:30 自動歸檔；手機與平板僅供接收提醒與完成約會。</p>
         <div class="form-group">
           <label for="deviceNameInput">這台裝置的名稱（自行命名）</label>
           <input id="deviceNameInput" type="text" placeholder="例如：客廳平板、我的手機、書房主機" />
@@ -513,8 +540,8 @@
         <div class="form-group">
           <label for="deviceTypeSelect">裝置類型</label>
           <select id="deviceTypeSelect">
-            <option value="phone">📱 手機</option>
-            <option value="tablet">📲 平板</option>
+            <option value="phone">📱 手機（客端）</option>
+            <option value="tablet">📲 平板（客端）</option>
             <option value="desktop">💻 電腦／主機</option>
           </select>
         </div>
@@ -588,6 +615,21 @@
     <button class="tab-btn" data-tab="settings" type="button">⚙️ 提醒與同步</button>
   </nav>
 
+  <!-- 未到期預約長按操作視窗 -->
+  <div id="earlyActionModal" class="alarm-overlay hidden">
+    <div class="alarm-box">
+      <div style="font-size:32px;">⚡</div>
+      <h2 style="margin:8px 0;">未到期預約操作</h2>
+      <p id="earlyActionTitle" style="font-weight:700; margin:6px 0;"></p>
+      <p id="earlyActionTime" class="muted" style="margin:4px 0 14px;"></p>
+      <div class="item-actions" style="justify-content:center;">
+        <button id="btnEarlyComplete" class="primary" type="button">提前完成</button>
+        <button id="btnEarlyDelete" class="danger" type="button">刪除</button>
+        <button id="btnCloseEarlyModal" type="button">取消</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 畫面開啟時的提醒彈窗 -->
   <div id="alarmOverlay" class="alarm-overlay hidden">
     <div class="alarm-box">
@@ -599,7 +641,7 @@
       <div class="item-actions" style="justify-content:center; margin-top:16px;">
         <button id="btnAckAlarm" class="success" type="button">✅ 確認收到</button>
         <button id="btnSnooze" type="button">5 分鐘後再提醒</button>
-        <button id="btnDismissAlarm" class="primary" type="button">知道了</button>
+        <button id="btnDismissAlarm" class="primary" type="button">知道了（5 分鐘後再提醒）</button>
       </div>
     </div>
   </div>
@@ -617,7 +659,8 @@
     const CUSTOM_SOUND_KEY = "calendar_memo_custom_sound_v1";
     const CUSTOM_SOUND_NAME_KEY = "calendar_memo_custom_sound_name_v1";
     const DEVICE_INFO_KEY = "calendar_memo_device_info_v1";
-    const LOCAL_DISMISSED_KEY = "calendar_memo_local_dismissed_v1";
+    const AUTO_ARCHIVE_DATE_KEY = "calendar_memo_last_auto_archive_date_v1";
+    const LONG_PRESS_MS = 600;
 
     let deviceInfo = loadOrCreateDeviceInfo();
     let state = loadLocalState();
@@ -628,6 +671,9 @@
     let db = null;
     let unsubscribeSnapshot = null;
     let activeAlarmId = null;
+    let earlyModalEventId = null;
+    let longPressTimer = null;
+    let longPressTriggered = false;
 
     const nowInit = new Date();
     let pickerViewYear = nowInit.getFullYear();
@@ -638,55 +684,22 @@
       return String(n).padStart(2, "0");
     }
 
+    function isHostDevice() {
+      return deviceInfo && deviceInfo.type === "desktop";
+    }
+
     function isEventDue(ev) {
       if (!ev || !ev.dateTime) return false;
       const targetMs = new Date(ev.dateTime).getTime();
       return !isNaN(targetMs) && Date.now() >= targetMs;
     }
 
-    function hasAnyAck(ev) {
-      if (!ev || !ev.acks || typeof ev.acks !== "object") return false;
-      return Object.keys(ev.acks).length > 0;
+    function isEventFinished(ev) {
+      return Boolean(ev && ev.completed);
     }
 
-    function isEventCompleted(ev) {
-      return isEventDue(ev) && hasAnyAck(ev);
-    }
-
-    function loadLocalDismissedMap() {
-      try {
-        const raw = localStorage.getItem(LOCAL_DISMISSED_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === "object" ? parsed : {};
-      } catch (e) {
-        return {};
-      }
-    }
-
-    function markLocallyDismissed(ev) {
-      if (!ev || !ev.id) return;
-      const map = loadLocalDismissedMap();
-      map[ev.id] = ev.dateTime || "dismissed";
-      try {
-        localStorage.setItem(LOCAL_DISMISSED_KEY, JSON.stringify(map));
-      } catch (e) {}
-    }
-
-    function clearLocallyDismissed(eventId) {
-      if (!eventId) return;
-      const map = loadLocalDismissedMap();
-      if (eventId in map) {
-        delete map[eventId];
-        try {
-          localStorage.setItem(LOCAL_DISMISSED_KEY, JSON.stringify(map));
-        } catch (e) {}
-      }
-    }
-
-    function isLocallyDismissedForCurrentTime(ev) {
-      if (!ev || !ev.id) return false;
-      const map = loadLocalDismissedMap();
-      return Boolean(map[ev.id] && map[ev.id] === (ev.dateTime || "dismissed"));
+    function isEventArchived(ev) {
+      return Boolean(ev && ev.archived);
     }
 
     function detectDefaultDeviceType() {
@@ -755,8 +768,9 @@
       if (nameInput) nameInput.value = deviceInfo.name || "";
       if (typeSelect) typeSelect.value = deviceInfo.type || "phone";
       if (summaryEl) {
+        const roleText = isHostDevice() ? "主機權限（可手動歸檔＋每日 23:30 自動歸檔）" : "客端權限（僅可收提醒與按完成）";
         summaryEl.textContent =
-          `目前裝置：${getDeviceTypeIcon(deviceInfo.type)} ${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}｜編號 ${deviceInfo.id.slice(-6)}）`;
+          `目前裝置：${getDeviceTypeIcon(deviceInfo.type)} ${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}｜${roleText}）`;
       }
     }
 
@@ -864,6 +878,10 @@
         ...ev,
         type: "event",
         reminded: Boolean(ev && ev.reminded),
+        completed: Boolean(ev && ev.completed),
+        completedBy: ev && ev.completedBy ? String(ev.completedBy) : "",
+        archived: Boolean(ev && ev.archived),
+        archivedBy: ev && ev.archivedBy ? String(ev.archivedBy) : "",
         acks: rawAcks,
         snoozedBy: ev && ev.snoozedBy ? String(ev.snoozedBy) : ""
       };
@@ -907,6 +925,10 @@
 
     function formatLocalDateTime(dateObj) {
       return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}T${pad2(dateObj.getHours())}:${pad2(dateObj.getMinutes())}`;
+    }
+
+    function getTodayDateKey(dateObj = new Date()) {
+      return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
     }
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -1118,40 +1140,143 @@
       return `已確認（${acks.length}）：${parts.join("、")}`;
     }
 
-    function buildEventCardHtml(ev, isCompletedCard) {
+    function clearLongPressTimer() {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    }
+
+    function handleNotDuePressStart(eventId, e) {
+      if (!eventId) return;
+      if (e && e.button !== undefined && e.button !== 0) return;
+      clearLongPressTimer();
+      longPressTriggered = false;
+      longPressTimer = setTimeout(() => {
+        longPressTriggered = true;
+        longPressTimer = null;
+        openEarlyActionModal(eventId);
+      }, LONG_PRESS_MS);
+    }
+
+    function handleNotDuePressEnd() {
+      clearLongPressTimer();
+    }
+
+    function handleNotDueContextMenu(e) {
+      if (e) e.preventDefault();
+    }
+
+    window.handleNotDuePressStart = handleNotDuePressStart;
+    window.handleNotDuePressEnd = handleNotDuePressEnd;
+    window.handleNotDueContextMenu = handleNotDueContextMenu;
+
+    function openEarlyActionModal(eventId) {
+      state = normalizeState(state);
+      const ev = state.events.find((x) => x.id === eventId);
+      if (!ev) return;
+      earlyModalEventId = eventId;
+      document.getElementById("earlyActionTitle").textContent = ev.title || "預約提醒";
+      document.getElementById("earlyActionTime").textContent =
+        "預約時間：" + (ev.dateTime || "").replace("T", " ").replace(/-/g, "/");
+      document.getElementById("earlyActionModal").classList.remove("hidden");
+    }
+
+    function closeEarlyActionModal() {
+      earlyModalEventId = null;
+      document.getElementById("earlyActionModal").classList.add("hidden");
+    }
+
+    document.getElementById("btnCloseEarlyModal").addEventListener("click", closeEarlyActionModal);
+
+    document.getElementById("btnEarlyComplete").addEventListener("click", async () => {
+      if (!earlyModalEventId) return;
+      const targetId = earlyModalEventId;
+      closeEarlyActionModal();
+      await completeEventById(targetId, true);
+    });
+
+    document.getElementById("btnEarlyDelete").addEventListener("click", async () => {
+      if (!earlyModalEventId) return;
+      const targetId = earlyModalEventId;
+      closeEarlyActionModal();
+      await deleteEvent(targetId);
+    });
+
+    function buildEventCardHtml(ev, isArchivedTab) {
       const ackSummary = formatAckSummaryText(ev);
       const snoozeNote = ev.snoozedBy ? `<div class="item-meta">🔁 最近延後：${escapeHtml(ev.snoozedBy)}</div>` : "";
+      const finished = isEventFinished(ev);
       const due = isEventDue(ev);
       const alreadyAcked = Boolean(ev.acks && ev.acks[deviceInfo.id]);
+      const host = isHostDevice();
+
+      const statusTagHtml = finished
+        ? `<span class="done-tag">已按完成${ev.completedBy ? "（" + escapeHtml(ev.completedBy) + "）" : ""}</span>`
+        : "";
+
+      const archiveNoteHtml = ev.archivedBy
+        ? `<div class="item-meta">📦 歸檔來源：${escapeHtml(ev.archivedBy)}</div>`
+        : "";
 
       let ackBtnHtml = "";
-      if (!due) {
-        ackBtnHtml = `<button class="small" type="button" disabled>⏳ 尚未到時間</button>`;
+      if (!due && !finished) {
+        ackBtnHtml = `
+          <button
+            class="small not-due-btn"
+            type="button"
+            onpointerdown="window.handleNotDuePressStart('${ev.id}', event)"
+            onpointerup="window.handleNotDuePressEnd()"
+            onpointerleave="window.handleNotDuePressEnd()"
+            onpointercancel="window.handleNotDuePressEnd()"
+            oncontextmenu="window.handleNotDueContextMenu(event)"
+          >⏳ 尚未到時間</button>
+        `;
       } else if (alreadyAcked) {
         ackBtnHtml = `<button class="small success-soft" type="button" onclick="window.ackEventById('${ev.id}')">✓ 本機已確認</button>`;
       } else {
         ackBtnHtml = `<button class="small success" type="button" onclick="window.ackEventById('${ev.id}')">✅ 確認收到</button>`;
       }
 
-      const deleteBtnHtml = isCompletedCard
-        ? `<button class="small blank-action" type="button" aria-label="" onclick="window.deleteEvent('${ev.id}')"></button>`
-        : `<button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>`;
+      let completeBtnHtml = "";
+      if (!finished) {
+        if (!due) {
+          completeBtnHtml = `<button class="small" type="button" disabled>⏳ 到時間可完成</button>`;
+        } else {
+          completeBtnHtml = `<button class="small primary" type="button" onclick="window.completeEventById('${ev.id}')">🏁 完成</button>`;
+        }
+      }
+
+      let hostArchiveBtnHtml = "";
+      if (host && finished && !isArchivedTab) {
+        hostArchiveBtnHtml = `<button class="small archive-btn" type="button" onclick="window.archiveEventById('${ev.id}', false)">📦 手動歸檔</button>`;
+      }
+
+      let tailActionHtml = "";
+      if (isArchivedTab) {
+        tailActionHtml = `<button class="small blank-action" type="button" aria-label="" onclick="window.deleteEvent('${ev.id}')"></button>`;
+      } else if (host) {
+        tailActionHtml = `<button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>`;
+      }
 
       return `
         <div class="item-row">
           <div class="item-top">
             <div>
-              <div class="item-title">${escapeHtml(ev.title)}</div>
+              <div class="item-title">${escapeHtml(ev.title)}${statusTagHtml}</div>
               <div class="item-meta">🕒 ${escapeHtml((ev.dateTime || "").replace("T", " ").replace(/-/g, "/"))}</div>
               ${ev.note ? `<div class="item-meta">📝 ${escapeHtml(ev.note)}</div>` : ""}
               ${snoozeNote}
+              ${archiveNoteHtml}
               <div class="ack-badge">${escapeHtml(ackSummary)}</div>
             </div>
           </div>
           <div class="item-actions">
             ${ackBtnHtml}
+            ${completeBtnHtml}
+            ${hostArchiveBtnHtml}
             <button class="small" type="button" onclick="window.snoozeEventById('${ev.id}')">+5 分鐘再提醒</button>
-            ${deleteBtnHtml}
+            ${tailActionHtml}
           </div>
         </div>
       `;
@@ -1163,11 +1288,11 @@
       const completedContainer = document.getElementById("completedEventList");
 
       const activeEvents = state.events
-        .filter((ev) => !isEventCompleted(ev))
+        .filter((ev) => !isEventArchived(ev))
         .sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
 
-      const completedEvents = state.events
-        .filter((ev) => isEventCompleted(ev))
+      const archivedEvents = state.events
+        .filter((ev) => isEventArchived(ev))
         .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
 
       if (activeContainer) {
@@ -1177,9 +1302,9 @@
       }
 
       if (completedContainer) {
-        completedContainer.innerHTML = completedEvents.length
-          ? completedEvents.map((ev) => buildEventCardHtml(ev, true)).join("")
-          : `<p class="muted">目前還沒有已完成的約會。</p>`;
+        completedContainer.innerHTML = archivedEvents.length
+          ? archivedEvents.map((ev) => buildEventCardHtml(ev, true)).join("")
+          : `<p class="muted">目前還沒有已歸檔的完成約會。</p>`;
       }
     }
 
@@ -1231,6 +1356,10 @@
         dateTime,
         note,
         reminded: false,
+        completed: false,
+        completedBy: "",
+        archived: false,
+        archivedBy: "",
         acks: {},
         snoozedBy: "",
         createdAt: new Date().toISOString()
@@ -1269,12 +1398,18 @@
     document.getElementById("memoSearch").addEventListener("input", renderMemos);
 
     window.deleteEvent = async (id) => {
+      if (!isHostDevice()) {
+        alert("只有主機端可刪除預約。");
+        return;
+      }
       state = normalizeState(state);
       state.events = state.events.filter((x) => x.id !== id);
-      clearLocallyDismissed(id);
       if (activeAlarmId === id) {
         activeAlarmId = null;
         document.getElementById("alarmOverlay").classList.add("hidden");
+      }
+      if (earlyModalEventId === id) {
+        closeEarlyActionModal();
       }
       saveLocalState();
       renderEvents();
@@ -1313,7 +1448,7 @@
       if (!eventId) return;
       state = normalizeState(state);
       const ev = state.events.find((x) => x.id === eventId);
-      if (!ev || !isEventDue(ev)) return;
+      if (!ev || (!isEventDue(ev) && !isEventFinished(ev))) return;
 
       if (!ev.acks || typeof ev.acks !== "object") {
         ev.acks = {};
@@ -1333,6 +1468,84 @@
 
     window.ackEventById = ackEventById;
 
+    async function completeEventById(eventId, allowEarlyComplete = false) {
+      if (!eventId) return;
+      state = normalizeState(state);
+      const ev = state.events.find((x) => x.id === eventId);
+      if (!ev || (!isEventDue(ev) && !allowEarlyComplete)) return;
+
+      ev.completed = true;
+      ev.reminded = true;
+      ev.completedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}${allowEarlyComplete ? "・提前完成" : ""}）`;
+      if (!ev.acks || typeof ev.acks !== "object") ev.acks = {};
+      if (!ev.acks[deviceInfo.id]) {
+        ev.acks[deviceInfo.id] = {
+          deviceId: deviceInfo.id,
+          label: getDisplayDeviceName(),
+          type: deviceInfo.type,
+          ackedAt: new Date().toISOString()
+        };
+      }
+
+      stopAlarmSound();
+      if (activeAlarmId === eventId) {
+        activeAlarmId = null;
+        document.getElementById("alarmOverlay").classList.add("hidden");
+      }
+
+      saveLocalState();
+      renderEvents();
+      await syncDocToFirestore(ev);
+    }
+
+    window.completeEventById = (eventId) => completeEventById(eventId, false);
+
+    async function archiveEventById(eventId, isAutoArchive = false) {
+      if (!isHostDevice()) {
+        if (!isAutoArchive) alert("只有主機端可以手動歸檔已完成約會。");
+        return;
+      }
+      state = normalizeState(state);
+      const ev = state.events.find((x) => x.id === eventId);
+      if (!ev || !isEventFinished(ev) || isEventArchived(ev)) return;
+
+      ev.archived = true;
+      ev.archivedBy = isAutoArchive
+        ? `主機 23:30 自動歸檔（${getDisplayDeviceName()}）`
+        : `主機手動歸檔（${getDisplayDeviceName()}）`;
+
+      saveLocalState();
+      renderEvents();
+      await syncDocToFirestore(ev);
+    }
+
+    window.archiveEventById = (eventId) => archiveEventById(eventId, false);
+
+    async function runHostNightlyAutoArchiveIfNeeded() {
+      if (!isHostDevice()) return;
+      const now = new Date();
+      if (now.getHours() !== 23 || now.getMinutes() < 30) return;
+
+      const todayKey = getTodayDateKey(now);
+      if (localStorage.getItem(AUTO_ARCHIVE_DATE_KEY) === todayKey) return;
+
+      state = normalizeState(state);
+      const targets = state.events.filter((ev) => isEventFinished(ev) && !isEventArchived(ev));
+      for (const ev of targets) {
+        ev.archived = true;
+        ev.archivedBy = `主機 23:30 自動歸檔（${getDisplayDeviceName()}）`;
+      }
+
+      localStorage.setItem(AUTO_ARCHIVE_DATE_KEY, todayKey);
+      if (targets.length > 0) {
+        saveLocalState();
+        renderEvents();
+        for (const ev of targets) {
+          await syncDocToFirestore(ev);
+        }
+      }
+    }
+
     async function snoozeEventById(eventId) {
       state = normalizeState(state);
       const ev = state.events.find((x) => x.id === eventId);
@@ -1345,9 +1558,12 @@
 
       ev.dateTime = formatLocalDateTime(nextDate);
       ev.reminded = false;
+      ev.completed = false;
+      ev.completedBy = "";
+      ev.archived = false;
+      ev.archivedBy = "";
       ev.acks = {};
       ev.snoozedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}）`;
-      clearLocallyDismissed(eventId);
 
       stopAlarmSound();
       if (activeAlarmId === eventId) {
@@ -1362,7 +1578,7 @@
 
     window.snoozeEventById = snoozeEventById;
 
-    // 解鎖手機或切回前台時，自動補跳出「過去 60 分鐘內已到期、且本機尚未確認」的預約彈窗
+    // 解鎖手機或切回前台時，若仍有已到期且尚未完成（也尚未由本機確認）的預約，自動補跳彈窗
     function checkAndShowUnackedAlarm(playSoundIfTriggered = false) {
       const overlay = document.getElementById("alarmOverlay");
       if (activeAlarmId && !overlay.classList.contains("hidden")) {
@@ -1374,11 +1590,12 @@
       const now = Date.now();
       const sorted = [...state.events].sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
       for (const ev of sorted) {
+        if (isEventFinished(ev) || isEventArchived(ev)) continue;
         const target = new Date(ev.dateTime).getTime();
         if (isNaN(target)) continue;
         const elapsed = now - target;
         const alreadyAckedByThisDevice = Boolean(ev.acks && ev.acks[deviceInfo.id]);
-        if (elapsed >= 0 && elapsed <= 60 * 60 * 1000 && !alreadyAckedByThisDevice && !isLocallyDismissedForCurrentTime(ev)) {
+        if (elapsed >= 0 && elapsed <= 60 * 60 * 1000 && !alreadyAckedByThisDevice) {
           triggerAlarm(ev, playSoundIfTriggered);
           break;
         }
@@ -1398,11 +1615,14 @@
     });
 
     setInterval(() => {
+      runHostNightlyAutoArchiveIfNeeded();
+
       state = normalizeState(state);
       const now = Date.now();
       let hasNewlyDueEvent = false;
 
       for (const ev of state.events) {
+        if (isEventFinished(ev) || isEventArchived(ev)) continue;
         const target = new Date(ev.dateTime).getTime();
         if (!isNaN(target) && now >= target) {
           hasNewlyDueEvent = true;
@@ -1438,14 +1658,10 @@
       await ackEventById(activeAlarmId);
     });
 
-    document.getElementById("btnDismissAlarm").addEventListener("click", () => {
-      stopAlarmSound();
-      if (activeAlarmId) {
-        const ev = state.events.find((x) => x.id === activeAlarmId);
-        if (ev) markLocallyDismissed(ev);
-      }
-      document.getElementById("alarmOverlay").classList.add("hidden");
-      activeAlarmId = null;
+    // 按下「知道了」：關閉當下警示窗並直接排入 5 分鐘後再提醒一次
+    document.getElementById("btnDismissAlarm").addEventListener("click", async () => {
+      if (!activeAlarmId) return;
+      await snoozeEventById(activeAlarmId);
     });
 
     document.getElementById("btnSnooze").addEventListener("click", async () => {
@@ -1511,6 +1727,7 @@
           renderMemos();
           refreshActiveAlarmOverlay();
           checkAndShowUnackedAlarm(false);
+          runHostNightlyAutoArchiveIfNeeded();
           setSyncBadge("Firestore 已連線", true);
         },
         (err) => {
@@ -1694,6 +1911,7 @@
       renderEvents();
       renderMemos();
       checkAndShowUnackedAlarm(false);
+      runHostNightlyAutoArchiveIfNeeded();
       registerServiceWorkerIfAvailable();
     })();
   </script>
