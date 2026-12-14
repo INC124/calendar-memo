@@ -623,7 +623,7 @@
       <p id="earlyActionTitle" style="font-weight:700; margin:6px 0;"></p>
       <p id="earlyActionTime" class="muted" style="margin:4px 0 14px;"></p>
       <div class="item-actions" style="justify-content:center;">
-        <button id="btnEarlyComplete" class="primary" type="button">提前完成</button>
+        <button id="btnEarlyComplete" class="primary" type="button">完成</button>
         <button id="btnEarlyDelete" class="danger" type="button">刪除</button>
         <button id="btnCloseEarlyModal" type="button">關閉</button>
       </div>
@@ -1169,9 +1169,9 @@
 
     function openEarlyActionModal(eventId) {
       state = normalizeState(state);
-      const ev = state.events.find((x) => x.id === eventId);
+      const ev = state.events.find((x) => String(x.id) === String(eventId));
       if (!ev) return;
-      earlyModalEventId = eventId;
+      earlyModalEventId = String(ev.id);
       document.getElementById("earlyActionTitle").textContent = ev.title || "預約提醒";
       document.getElementById("earlyActionTime").textContent =
         "預約時間：" + (ev.dateTime || "").replace("T", " ").replace(/-/g, "/");
@@ -1196,7 +1196,7 @@
       const targetId = earlyModalEventId;
       closeEarlyActionModal();
       if (!targetId) return;
-      await deleteEvent(targetId);
+      await window.deleteEvent(targetId);
     });
 
     function buildEventCardHtml(ev, isArchivedTab) {
@@ -1395,7 +1395,7 @@
         return;
       }
       state = normalizeState(state);
-      state.events = state.events.filter((x) => x.id !== id);
+      state.events = state.events.filter((x) => String(x.id) !== String(id));
       if (activeAlarmId === id) {
         activeAlarmId = null;
         document.getElementById("alarmOverlay").classList.add("hidden");
@@ -1410,7 +1410,7 @@
 
     window.deleteMemo = async (id) => {
       state = normalizeState(state);
-      state.memos = state.memos.filter((x) => x.id !== id);
+      state.memos = state.memos.filter((x) => String(x.id) !== String(id));
       saveLocalState();
       renderMemos();
       await deleteDocFromFirestore(id);
@@ -1419,7 +1419,7 @@
     function refreshActiveAlarmOverlay() {
       const overlay = document.getElementById("alarmOverlay");
       if (!activeAlarmId || overlay.classList.contains("hidden")) return;
-      const ev = state.events.find((x) => x.id === activeAlarmId);
+      const ev = state.events.find((x) => String(x.id) === String(activeAlarmId));
       if (!ev) return;
 
       document.getElementById("alarmTitle").textContent = ev.title || "預約時間到了";
@@ -1439,7 +1439,7 @@
     async function ackEventById(eventId) {
       if (!eventId) return;
       state = normalizeState(state);
-      const ev = state.events.find((x) => x.id === eventId);
+      const ev = state.events.find((x) => String(x.id) === String(eventId));
       if (!ev || (!isEventDue(ev) && !isEventFinished(ev))) return;
 
       if (!ev.acks || typeof ev.acks !== "object") {
@@ -1463,25 +1463,21 @@
     async function completeEventById(eventId, allowEarlyComplete = false) {
       if (!eventId) return;
       state = normalizeState(state);
-      const ev = state.events.find((x) => x.id === eventId);
-      if (!ev) {
-        alert("找不到這筆預約資料，可能已被移除。");
-        return;
-      }
-      if (!isEventDue(ev) && !allowEarlyComplete) return;
+      const ev = state.events.find((x) => String(x.id) === String(eventId));
+      if (!ev) return;
+      if (!allowEarlyComplete && !isEventDue(ev)) return;
 
       ev.completed = true;
       ev.reminded = true;
-      ev.completedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}${allowEarlyComplete ? "・提前完成" : ""}）`;
+      ev.archived = false;
+      ev.completedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}${allowEarlyComplete ? "・完成" : ""}）`;
       if (!ev.acks || typeof ev.acks !== "object") ev.acks = {};
-      if (!ev.acks[deviceInfo.id]) {
-        ev.acks[deviceInfo.id] = {
-          deviceId: deviceInfo.id,
-          label: getDisplayDeviceName(),
-          type: deviceInfo.type,
-          ackedAt: new Date().toISOString()
-        };
-      }
+      ev.acks[deviceInfo.id] = {
+        deviceId: deviceInfo.id,
+        label: getDisplayDeviceName(),
+        type: deviceInfo.type,
+        ackedAt: new Date().toISOString()
+      };
 
       stopAlarmSound();
       if (activeAlarmId === eventId) {
@@ -1502,7 +1498,7 @@
         return;
       }
       state = normalizeState(state);
-      const ev = state.events.find((x) => x.id === eventId);
+      const ev = state.events.find((x) => String(x.id) === String(eventId));
       if (!ev || !isEventFinished(ev) || isEventArchived(ev)) return;
 
       ev.archived = true;
@@ -1544,7 +1540,7 @@
 
     async function snoozeEventById(eventId) {
       state = normalizeState(state);
-      const ev = state.events.find((x) => x.id === eventId);
+      const ev = state.events.find((x) => String(x.id) === String(eventId));
       if (!ev) return;
 
       const baseDate = new Date(ev.dateTime);
@@ -1678,7 +1674,6 @@
         await db.collection(getCollectionName()).doc(item.id).set(item, { merge: true });
       } catch (err) {
         console.error("寫入 Firestore 失敗：", err);
-        alert("同步到雲端失敗，但本機已更新：" + (err && err.message ? err.message : String(err)));
       }
     }
 
