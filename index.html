@@ -88,6 +88,12 @@
       color: #fff;
     }
 
+    button.success {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #fff;
+    }
+
     button.danger {
       background: #fef2f2;
       border-color: #fecaca;
@@ -148,6 +154,18 @@
 
     .status-badge.ok {
       background: #dcfce7;
+      color: #166534;
+    }
+
+    .ack-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
       color: #166534;
     }
 
@@ -340,12 +358,23 @@
 
     .alarm-box {
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       background: #fff;
       border-radius: 18px;
       padding: 22px;
       text-align: center;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .alarm-ack-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: #334155;
+      text-align: left;
     }
   </style>
 </head>
@@ -445,6 +474,27 @@
     <!-- 分頁 3：提醒與同步 -->
     <section id="tab-settings" class="hidden">
       <div class="card">
+        <h2>本機裝置身分設定</h2>
+        <p class="muted">每台裝置可自訂名稱與類型，用來區分手機、平板或電腦，並在警示確認與延後提醒時顯示來源。</p>
+        <div class="form-group">
+          <label for="deviceNameInput">這台裝置的名稱（自行命名）</label>
+          <input id="deviceNameInput" type="text" placeholder="例如：客廳平板、我的手機、書房主機" />
+        </div>
+        <div class="form-group">
+          <label for="deviceTypeSelect">裝置類型</label>
+          <select id="deviceTypeSelect">
+            <option value="phone">📱 手機</option>
+            <option value="tablet">📲 平板</option>
+            <option value="desktop">💻 電腦／主機</option>
+          </select>
+        </div>
+        <div class="item-actions">
+          <button id="btnSaveDeviceInfo" class="primary small" type="button">儲存裝置設定</button>
+        </div>
+        <div id="deviceInfoSummary" class="muted" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
         <h2>網頁端響鈴音效</h2>
         <p class="muted">
           未選擇自訂音檔時，會播放內建鬧鐘連響旋律；也可挑選本機音效檔（MP3/WAV/M4A）作為專屬響鈴，並可試聽。
@@ -512,9 +562,11 @@
     <div class="alarm-box">
       <div style="font-size:36px;">⏰</div>
       <h2 id="alarmTitle" style="margin:8px 0;">預約時間到了</h2>
-      <p id="alarmTime" class="muted"></p>
-      <p id="alarmNote"></p>
+      <p id="alarmTime" class="muted" style="margin:4px 0;"></p>
+      <p id="alarmNote" style="margin:6px 0;"></p>
+      <div id="alarmAckStatus" class="alarm-ack-box">尚未有裝置確認此提醒。</div>
       <div class="item-actions" style="justify-content:center; margin-top:16px;">
+        <button id="btnAckAlarm" class="success" type="button">✅ 確認收到</button>
         <button id="btnSnooze" type="button">5 分鐘後再提醒</button>
         <button id="btnDismissAlarm" class="primary" type="button">知道了</button>
       </div>
@@ -533,7 +585,9 @@
     const PUSH_COL_STORAGE = "calendar_memo_push_col_v1";
     const CUSTOM_SOUND_KEY = "calendar_memo_custom_sound_v1";
     const CUSTOM_SOUND_NAME_KEY = "calendar_memo_custom_sound_name_v1";
+    const DEVICE_INFO_KEY = "calendar_memo_device_info_v1";
 
+    let deviceInfo = loadOrCreateDeviceInfo();
     let state = loadLocalState();
     let soundEnabled = false;
     let audioCtx = null;
@@ -541,7 +595,7 @@
     let swRegistration = null;
     let db = null;
     let unsubscribeSnapshot = null;
-    let activeAlarmItem = null;
+    let activeAlarmId = null;
 
     const nowInit = new Date();
     let pickerViewYear = nowInit.getFullYear();
@@ -551,6 +605,89 @@
     function pad2(n) {
       return String(n).padStart(2, "0");
     }
+
+    function detectDefaultDeviceType() {
+      const w = window.innerWidth || screen.width || 1024;
+      const hasTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+      if (w < 768) return "phone";
+      if (hasTouch && w <= 1180) return "tablet";
+      return "desktop";
+    }
+
+    function getDeviceTypeLabel(type) {
+      if (type === "phone") return "手機";
+      if (type === "tablet") return "平板";
+      return "電腦／主機";
+    }
+
+    function getDeviceTypeIcon(type) {
+      if (type === "phone") return "📱";
+      if (type === "tablet") return "📲";
+      return "💻";
+    }
+
+    function loadOrCreateDeviceInfo() {
+      try {
+        const raw = localStorage.getItem(DEVICE_INFO_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.id) {
+            return {
+              id: String(parsed.id),
+              name: String(parsed.name || "").trim(),
+              type: ["phone", "tablet", "desktop"].includes(parsed.type) ? parsed.type : detectDefaultDeviceType()
+            };
+          }
+        }
+      } catch (e) {}
+
+      const detectedType = detectDefaultDeviceType();
+      const created = {
+        id: "dev_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36),
+        name: "",
+        type: detectedType
+      };
+      try {
+        localStorage.setItem(DEVICE_INFO_KEY, JSON.stringify(created));
+      } catch (e) {}
+      return created;
+    }
+
+    function saveDeviceInfoToStorage() {
+      try {
+        localStorage.setItem(DEVICE_INFO_KEY, JSON.stringify(deviceInfo));
+      } catch (e) {}
+    }
+
+    function getDisplayDeviceName() {
+      const custom = (deviceInfo.name || "").trim();
+      if (custom) return custom;
+      return `未命名${getDeviceTypeLabel(deviceInfo.type)}`;
+    }
+
+    function renderDeviceSettingsUI() {
+      const nameInput = document.getElementById("deviceNameInput");
+      const typeSelect = document.getElementById("deviceTypeSelect");
+      const summaryEl = document.getElementById("deviceInfoSummary");
+      if (nameInput) nameInput.value = deviceInfo.name || "";
+      if (typeSelect) typeSelect.value = deviceInfo.type || "phone";
+      if (summaryEl) {
+        summaryEl.textContent =
+          `目前裝置：${getDeviceTypeIcon(deviceInfo.type)} ${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}｜編號 ${deviceInfo.id.slice(-6)}）`;
+      }
+    }
+
+    document.getElementById("btnSaveDeviceInfo").addEventListener("click", () => {
+      const nameVal = (document.getElementById("deviceNameInput").value || "").trim();
+      const typeVal = document.getElementById("deviceTypeSelect").value;
+      deviceInfo.name = nameVal;
+      deviceInfo.type = ["phone", "tablet", "desktop"].includes(typeVal) ? typeVal : "phone";
+      saveDeviceInfoToStorage();
+      renderDeviceSettingsUI();
+      renderEvents();
+      refreshActiveAlarmOverlay();
+      alert("已儲存這台裝置的名稱與類型。");
+    });
 
     function initTimeSelects() {
       const hSel = document.getElementById("pickerHour");
@@ -638,9 +775,21 @@
 
     document.getElementById("btnConfirmPicker").addEventListener("click", applyPickerToInput);
 
-    function normalizeState(rawObj) {
+    function normalizeEventItem(ev) {
+      const rawAcks = ev && typeof ev.acks === "object" && ev.acks !== null ? ev.acks : {};
       return {
-        events: Array.isArray(rawObj && rawObj.events) ? rawObj.events : [],
+        ...ev,
+        type: "event",
+        reminded: Boolean(ev && ev.reminded),
+        acks: rawAcks,
+        snoozedBy: ev && ev.snoozedBy ? String(ev.snoozedBy) : ""
+      };
+    }
+
+    function normalizeState(rawObj) {
+      const rawEvents = Array.isArray(rawObj && rawObj.events) ? rawObj.events : [];
+      return {
+        events: rawEvents.map(normalizeEventItem),
         memos: Array.isArray(rawObj && rawObj.memos) ? rawObj.memos : []
       };
     }
@@ -673,6 +822,10 @@
       return s;
     }
 
+    function formatLocalDateTime(dateObj) {
+      return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}T${pad2(dateObj.getHours())}:${pad2(dateObj.getMinutes())}`;
+    }
+
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -681,11 +834,14 @@
         ["calendar", "memo", "settings"].forEach((t) => {
           document.getElementById("tab-" + t).classList.toggle("hidden", t !== target);
         });
-        updatePushStatusUI();
+        if (target === "settings") {
+          renderDeviceSettingsUI();
+          updatePushStatusUI();
+        }
       });
     });
 
-    // 頂部中間按鈕：啟動／關閉切換（正常鐘 / 禁止鐘）
+    // 頂部中間按鈕：啟動／關閉切換
     function updateSoundButtonUI() {
       const btn = document.getElementById("btnEnableSound");
       if (!btn) return;
@@ -734,7 +890,6 @@
       }
     }
 
-    // 鬧鐘式連響旋律（高低雙音連響 3 輪，若已設定自訂音檔則優先播放）
     function playAlarmSound(forcePlay = false) {
       if (!forcePlay && !soundEnabled) return;
 
@@ -826,7 +981,6 @@
       playMelodyChime();
     });
 
-    // 產生 .ics 檔加入 iPhone 鎖屏行事曆提醒
     function downloadICS(ev) {
       const dt = new Date(ev.dateTime);
       if (isNaN(dt.getTime())) return;
@@ -865,6 +1019,19 @@
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
+    function formatAckSummaryText(ev) {
+      const acks = ev && ev.acks && typeof ev.acks === "object" ? Object.values(ev.acks) : [];
+      if (!acks.length) return "尚未有裝置確認此提醒。";
+      const parts = acks.map((a) => {
+        const icon = getDeviceTypeIcon(a.type);
+        const typeText = getDeviceTypeLabel(a.type);
+        const label = a.label || "未命名裝置";
+        const timeText = a.ackedAt ? a.ackedAt.slice(11, 16) : "";
+        return `${icon} ${label}（${typeText}${timeText ? "・" + timeText : ""}）`;
+      });
+      return `已確認（${acks.length}）：${parts.join("、")}`;
+    }
+
     function renderEvents() {
       state = normalizeState(state);
       const container = document.getElementById("eventList");
@@ -873,20 +1040,27 @@
         container.innerHTML = `<p class="muted">目前還沒有預約提醒。</p>`;
         return;
       }
-      container.innerHTML = sorted.map((ev) => `
-        <div class="item-row">
-          <div class="item-top">
-            <div>
-              <div class="item-title">${escapeHtml(ev.title)}</div>
-              <div class="item-meta">🕒 ${escapeHtml((ev.dateTime || "").replace("T", " ").replace(/-/g, "/"))}</div>
-              ${ev.note ? `<div class="item-meta">📝 ${escapeHtml(ev.note)}</div>` : ""}
+      container.innerHTML = sorted.map((ev) => {
+        const ackSummary = formatAckSummaryText(ev);
+        const snoozeNote = ev.snoozedBy ? `<div class="item-meta">🔁 最近延後：${escapeHtml(ev.snoozedBy)}</div>` : "";
+        return `
+          <div class="item-row">
+            <div class="item-top">
+              <div>
+                <div class="item-title">${escapeHtml(ev.title)}</div>
+                <div class="item-meta">🕒 ${escapeHtml((ev.dateTime || "").replace("T", " ").replace(/-/g, "/"))}</div>
+                ${ev.note ? `<div class="item-meta">📝 ${escapeHtml(ev.note)}</div>` : ""}
+                ${snoozeNote}
+                <div class="ack-badge">${escapeHtml(ackSummary)}</div>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button class="small" type="button" onclick="window.snoozeEventById('${ev.id}')">+5 分鐘再提醒</button>
+              <button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>
             </div>
           </div>
-          <div class="item-actions">
-            <button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     function renderMemos() {
@@ -930,15 +1104,17 @@
       const note = document.getElementById("evNote").value.trim();
       if (!title || !dateTime) return;
 
-      const item = {
+      const item = normalizeEventItem({
         id: "ev_" + Date.now(),
         type: "event",
         title,
         dateTime,
         note,
         reminded: false,
+        acks: {},
+        snoozedBy: "",
         createdAt: new Date().toISOString()
-      };
+      });
       state.events.push(item);
       saveLocalState();
       renderEvents();
@@ -975,6 +1151,10 @@
     window.deleteEvent = async (id) => {
       state = normalizeState(state);
       state.events = state.events.filter((x) => x.id !== id);
+      if (activeAlarmId === id) {
+        activeAlarmId = null;
+        document.getElementById("alarmOverlay").classList.add("hidden");
+      }
       saveLocalState();
       renderEvents();
       await deleteDocFromFirestore(id);
@@ -988,6 +1168,54 @@
       await deleteDocFromFirestore(id);
     };
 
+    function refreshActiveAlarmOverlay() {
+      const overlay = document.getElementById("alarmOverlay");
+      if (!activeAlarmId || overlay.classList.contains("hidden")) return;
+      const ev = state.events.find((x) => x.id === activeAlarmId);
+      if (!ev) return;
+
+      document.getElementById("alarmTitle").textContent = ev.title || "預約時間到了";
+      document.getElementById("alarmTime").textContent = "時間：" + (ev.dateTime || "").replace("T", " ").replace(/-/g, "/");
+      document.getElementById("alarmNote").textContent = ev.note || "";
+      document.getElementById("alarmAckStatus").textContent = formatAckSummaryText(ev);
+
+      const ackBtn = document.getElementById("btnAckAlarm");
+      const alreadyAcked = Boolean(ev.acks && ev.acks[deviceInfo.id]);
+      if (alreadyAcked) {
+        ackBtn.textContent = "✓ 本機已確認";
+      } else {
+        ackBtn.textContent = "✅ 確認收到";
+      }
+    }
+
+    async function snoozeEventById(eventId) {
+      state = normalizeState(state);
+      const ev = state.events.find((x) => x.id === eventId);
+      if (!ev) return;
+
+      const baseDate = new Date(ev.dateTime);
+      const nextDate = isNaN(baseDate.getTime())
+        ? new Date(Date.now() + 5 * 60 * 1000)
+        : new Date(baseDate.getTime() + 5 * 60 * 1000);
+
+      ev.dateTime = formatLocalDateTime(nextDate);
+      ev.reminded = false;
+      ev.acks = {};
+      ev.snoozedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}）`;
+
+      stopAlarmSound();
+      if (activeAlarmId === eventId) {
+        activeAlarmId = null;
+        document.getElementById("alarmOverlay").classList.add("hidden");
+      }
+
+      saveLocalState();
+      renderEvents();
+      await syncDocToFirestore(ev);
+    }
+
+    window.snoozeEventById = snoozeEventById;
+
     setInterval(() => {
       state = normalizeState(state);
       const now = Date.now();
@@ -997,120 +1225,173 @@
         if (!isNaN(target) && now >= target && now - target < 5 * 60 * 1000) {
           ev.reminded = true;
           saveLocalState();
+          renderEvents();
           triggerAlarm(ev);
+          syncDocToFirestore(ev);
           break;
         }
       }
     }, 15000);
 
     function triggerAlarm(ev) {
-      activeAlarmItem = ev;
-      document.getElementById("alarmTitle").textContent = ev.title || "預約時間到了";
-      document.getElementById("alarmTime").textContent = "時間：" + (ev.dateTime || "").replace("T", " ").replace(/-/g, "/");
-      document.getElementById("alarmNote").textContent = ev.note || "";
+      activeAlarmId = ev.id;
       document.getElementById("alarmOverlay").classList.remove("hidden");
+      refreshActiveAlarmOverlay();
       if (soundEnabled) {
         playAlarmSound(false);
         triggerStrongVibration();
       }
     }
 
+    document.getElementById("btnAckAlarm").addEventListener("click", async () => {
+      if (!activeAlarmId) return;
+      state = normalizeState(state);
+      const ev = state.events.find((x) => x.id === activeAlarmId);
+      if (!ev) return;
+
+      if (!ev.acks || typeof ev.acks !== "object") {
+        ev.acks = {};
+      }
+      ev.acks[deviceInfo.id] = {
+        deviceId: deviceInfo.id,
+        label: getDisplayDeviceName(),
+        type: deviceInfo.type,
+        ackedAt: new Date().toISOString()
+      };
+
+      saveLocalState();
+      renderEvents();
+      refreshActiveAlarmOverlay();
+      await syncDocToFirestore(ev);
+    });
+
     document.getElementById("btnDismissAlarm").addEventListener("click", () => {
       stopAlarmSound();
       document.getElementById("alarmOverlay").classList.add("hidden");
-      activeAlarmItem = null;
+      activeAlarmId = null;
     });
 
-    document.getElementById("btnSnooze").addEventListener("click", () => {
-      stopAlarmSound();
-      if (activeAlarmItem) {
-        const nextDt = new Date(Date.now() + 5 * 60 * 1000);
-        activeAlarmItem.dateTime = `${nextDt.getFullYear()}-${pad2(nextDt.getMonth() + 1)}-${pad2(nextDt.getDate())}T${pad2(nextDt.getHours())}:${pad2(nextDt.getMinutes())}`;
-        activeAlarmItem.reminded = false;
-        saveLocalState();
-        renderEvents();
-      }
-      document.getElementById("alarmOverlay").classList.add("hidden");
-      activeAlarmItem = null;
+    document.getElementById("btnSnooze").addEventListener("click", async () => {
+      if (!activeAlarmId) return;
+      await snoozeEventById(activeAlarmId);
     });
 
+    // Firestore 同步
     function getCollectionName() {
-      return (document.getElementById("colInput").value || localStorage.getItem(FB_COL_KEY) || "calendar_memo_items").trim();
+      const val = (document.getElementById("colInput").value || "").trim();
+      return val || "calendar_memo_items";
+    }
+
+    function setSyncBadge(text, ok) {
+      const badge = document.getElementById("syncStatus");
+      badge.textContent = text;
+      badge.classList.toggle("ok", Boolean(ok));
     }
 
     async function syncDocToFirestore(item) {
-      if (!db) return;
+      if (!db || !item || !item.id) return;
       try {
-        await db.collection(getCollectionName()).doc(item.id).set(item);
+        await db.collection(getCollectionName()).doc(item.id).set(item, { merge: true });
       } catch (err) {
-        console.error("Firestore 寫入失敗：", err);
+        console.error("寫入 Firestore 失敗：", err);
       }
     }
 
     async function deleteDocFromFirestore(id) {
-      if (!db) return;
+      if (!db || !id) return;
       try {
         await db.collection(getCollectionName()).doc(id).delete();
       } catch (err) {
-        console.error("Firestore 刪除失敗：", err);
+        console.error("刪除 Firestore 文件失敗：", err);
       }
     }
 
-    function connectFirestore(cfgObj, colName) {
-      try {
-        if (!firebase.apps.length) {
-          firebase.initializeApp(cfgObj);
-        }
-        db = firebase.firestore();
-        if (unsubscribeSnapshot) unsubscribeSnapshot();
+    function startFirestoreListener() {
+      if (!db) return;
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
 
-        unsubscribeSnapshot = db.collection(colName).onSnapshot((snap) => {
+      const colName = getCollectionName();
+      unsubscribeSnapshot = db.collection(colName).onSnapshot(
+        (snapshot) => {
           const events = [];
           const memos = [];
-          snap.forEach((doc) => {
-            const d = doc.data();
-            if (d.type === "event") events.push(d);
-            else if (d.type === "memo") memos.push(d);
+          snapshot.forEach((doc) => {
+            const data = doc.data() || {};
+            const item = { ...data, id: data.id || doc.id };
+            if (item.type === "memo") {
+              memos.push(item);
+            } else {
+              events.push(normalizeEventItem(item));
+            }
           });
+          memos.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
           state = normalizeState({ events, memos });
           saveLocalState();
           renderEvents();
           renderMemos();
-        });
+          refreshActiveAlarmOverlay();
+          setSyncBadge("Firestore 已連線", true);
+        },
+        (err) => {
+          console.error("Firestore 監聽失敗：", err);
+          setSyncBadge("同步異常", false);
+        }
+      );
+    }
 
-        const badge = document.getElementById("syncStatus");
-        badge.textContent = "Firestore 已連線";
-        badge.classList.add("ok");
-      } catch (err) {
-        alert("Firebase 連線失敗：" + err.message);
+    function connectFirestoreFromConfig(cfgObj) {
+      if (!cfgObj || !cfgObj.projectId) {
+        throw new Error("Firebase Config 缺少 projectId");
       }
+      const appName = "calendar_memo_app_" + cfgObj.projectId;
+      let targetApp = null;
+      if (firebase.apps && firebase.apps.length) {
+        targetApp = firebase.apps.find((a) => a.name === appName) || null;
+      }
+      if (!targetApp) {
+        targetApp = firebase.initializeApp(cfgObj, appName);
+      }
+      db = targetApp.firestore();
+      startFirestoreListener();
     }
 
     document.getElementById("btnSaveFirebase").addEventListener("click", () => {
-      const rawCfg = document.getElementById("firebaseConfigInput").value.trim();
-      const colName = document.getElementById("colInput").value.trim() || "calendar_memo_items";
+      const rawCfg = (document.getElementById("firebaseConfigInput").value || "").trim();
+      const colName = getCollectionName();
+      if (!rawCfg) {
+        alert("請先貼上 Firebase Config JSON。");
+        return;
+      }
       try {
-        const cfgObj = JSON.parse(rawCfg);
-        localStorage.setItem(FB_CFG_KEY, JSON.stringify(cfgObj));
+        const parsed = JSON.parse(rawCfg);
+        localStorage.setItem(FB_CFG_KEY, JSON.stringify(parsed));
         localStorage.setItem(FB_COL_KEY, colName);
-        connectFirestore(cfgObj, colName);
-      } catch (e) {
-        alert("Firebase Config 格式不是有效的 JSON，請重新檢查。");
+        connectFirestoreFromConfig(parsed);
+        alert("已儲存並連線 Firestore。");
+      } catch (err) {
+        alert("Firebase Config JSON 格式有誤：" + err.message);
       }
     });
 
     document.getElementById("btnDisconnectFirebase").addEventListener("click", () => {
-      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
       db = null;
       localStorage.removeItem(FB_CFG_KEY);
-      const badge = document.getElementById("syncStatus");
-      badge.textContent = "本機模式";
-      badge.classList.remove("ok");
+      setSyncBadge("本機模式", false);
+      alert("已切回本機快取模式。");
     });
 
+    // PWA Service Worker 與 Web Push 訂閱
     function urlBase64ToUint8Array(base64String) {
-      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const clean = String(base64String || "").trim();
+      const padding = "=".repeat((4 - (clean.length % 4)) % 4);
+      const base64 = (clean + padding).replace(/-/g, "+").replace(/_/g, "/");
       const rawData = window.atob(base64);
       const outputArray = new Uint8Array(rawData.length);
       for (let i = 0; i < rawData.length; ++i) {
@@ -1122,103 +1403,119 @@
     function updatePushStatusUI() {
       const swBadge = document.getElementById("swStatus");
       const permBadge = document.getElementById("permStatus");
-      if ("serviceWorker" in navigator) {
-        swBadge.textContent = swRegistration ? "已註冊" : "待註冊";
-        swBadge.classList.toggle("ok", Boolean(swRegistration));
-      } else {
-        swBadge.textContent = "不支援";
+      if (swBadge) {
+        const registered = Boolean(swRegistration || (navigator.serviceWorker && navigator.serviceWorker.controller));
+        swBadge.textContent = registered ? "已註冊" : ("serviceWorker" in navigator ? "未註冊" : "不支援");
+        swBadge.classList.toggle("ok", registered);
       }
-
-      if ("Notification" in window) {
-        permBadge.textContent = Notification.permission;
-        permBadge.classList.toggle("ok", Notification.permission === "granted");
-      } else {
-        permBadge.textContent = "不支援";
+      if (permBadge) {
+        const perm = ("Notification" in window) ? Notification.permission : "unsupported";
+        permBadge.textContent = perm;
+        permBadge.classList.toggle("ok", perm === "granted");
       }
     }
 
-    async function initServiceWorker() {
-      if (!("serviceWorker" in navigator)) return;
+    async function registerServiceWorkerIfAvailable() {
+      if (!("serviceWorker" in navigator)) {
+        updatePushStatusUI();
+        return;
+      }
       try {
-        swRegistration = await navigator.serviceWorker.register("./service-worker.js");
-      } catch (err) {
-        console.error("Service Worker 註冊失敗：", err);
+        swRegistration = await navigator.serviceWorker.register("./sw.js");
+      } catch (e) {
+        try {
+          swRegistration = await navigator.serviceWorker.ready;
+        } catch (err) {}
       }
       updatePushStatusUI();
     }
 
     document.getElementById("btnSubscribePush").addEventListener("click", async () => {
       const msgEl = document.getElementById("pushMessage");
-      const vapidKey = document.getElementById("vapidPublicKeyInput").value.trim();
-      const pushCol = document.getElementById("pushColInput").value.trim() || "push_subscriptions";
+      const vapidKey = (document.getElementById("vapidPublicKeyInput").value || "").trim();
+      const pushCol = (document.getElementById("pushColInput").value || "push_subscriptions").trim();
 
-      localStorage.setItem(VAPID_KEY_STORAGE, vapidKey);
-      localStorage.setItem(PUSH_COL_STORAGE, pushCol);
-
-      if (!("Notification" in window) || !swRegistration || !("pushManager" in swRegistration)) {
-        msgEl.textContent = "此瀏覽器環境不支援 Web Push（iPhone 請先加入主畫面並從桌面圖示開啟）。";
-        return;
-      }
       if (!vapidKey) {
         msgEl.textContent = "請先輸入 VAPID Public Key。";
         return;
       }
+      if (!("Notification" in window) || !("serviceWorker" in navigator)) {
+        msgEl.textContent = "目前環境不支援瀏覽器通知或 Service Worker。";
+        return;
+      }
 
       try {
-        const perm = await Notification.requestPermission();
+        localStorage.setItem(VAPID_KEY_STORAGE, vapidKey);
+        localStorage.setItem(PUSH_COL_STORAGE, pushCol);
+
+        const permission = await Notification.requestPermission();
         updatePushStatusUI();
-        if (perm !== "granted") {
-          msgEl.textContent = "未取得通知權限，請到 iPhone 設定確認通知權限。";
+        if (permission !== "granted") {
+          msgEl.textContent = `通知權限目前為 ${permission}，請在瀏覽器或裝置設定允許通知。`;
           return;
         }
 
-        const sub = await swRegistration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(vapidKey)
-        });
+        const reg = swRegistration || await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(vapidKey)
+          });
+        }
 
-        const subJson = sub.toJSON();
-        const docId = btoa(subJson.endpoint).replace(/[^a-zA-Z0-9]/g, "").slice(-40) || ("sub_" + Date.now());
+        const subJson = sub.toJSON ? sub.toJSON() : JSON.parse(JSON.stringify(sub));
+        const payload = {
+          ...subJson,
+          deviceId: deviceInfo.id,
+          deviceName: getDisplayDeviceName(),
+          deviceType: deviceInfo.type,
+          updatedAt: new Date().toISOString()
+        };
 
         if (db) {
-          await db.collection(pushCol).doc(docId).set({
-            subscription: subJson,
-            userAgent: navigator.userAgent,
-            updatedAt: new Date().toISOString()
-          });
-          msgEl.textContent = "✅ 系統推播已啟用並存入 Firestore（集合：" + pushCol + "）。";
+          const docId = encodeURIComponent(subJson.endpoint || deviceInfo.id).slice(-120);
+          await db.collection(pushCol).doc(docId).set(payload, { merge: true });
+          msgEl.textContent = `已啟用推播並存入雲端集合「${pushCol}」（裝置：${getDisplayDeviceName()}）。`;
         } else {
-          msgEl.textContent = "✅ 系統推播已啟用（尚未連線 Firestore，請先連線 Firestore 以保存訂閱）。";
+          msgEl.textContent = "已取得推播訂閱，但尚未連線 Firestore；請先在下方連線 Firestore 以便存入雲端。";
         }
       } catch (err) {
-        msgEl.textContent = "啟用推播失敗：" + err.message;
+        console.error(err);
+        msgEl.textContent = "啟用推播失敗：" + (err && err.message ? err.message : String(err));
       }
+      updatePushStatusUI();
     });
 
-    (function init() {
+    // 初始化
+    (function initApp() {
       initTimeSelects();
-      renderCalendarGrid();
-      updateSoundButtonUI();
+      renderDeviceSettingsUI();
       updateCustomSoundInfo();
-
-      const savedCfg = localStorage.getItem(FB_CFG_KEY);
-      const savedCol = localStorage.getItem(FB_COL_KEY);
-      if (savedCol) document.getElementById("colInput").value = savedCol;
-      if (savedCfg) {
-        document.getElementById("firebaseConfigInput").value = savedCfg;
-        try {
-          connectFirestore(JSON.parse(savedCfg), savedCol || "calendar_memo_items");
-        } catch (e) {}
-      }
+      updateSoundButtonUI();
 
       const savedVapid = localStorage.getItem(VAPID_KEY_STORAGE);
-      const savedPushCol = localStorage.getItem(PUSH_COL_STORAGE);
       if (savedVapid) document.getElementById("vapidPublicKeyInput").value = savedVapid;
+
+      const savedPushCol = localStorage.getItem(PUSH_COL_STORAGE);
       if (savedPushCol) document.getElementById("pushColInput").value = savedPushCol;
+
+      const savedCol = localStorage.getItem(FB_COL_KEY);
+      if (savedCol) document.getElementById("colInput").value = savedCol;
+
+      const savedFbCfg = localStorage.getItem(FB_CFG_KEY);
+      if (savedFbCfg) {
+        document.getElementById("firebaseConfigInput").value = savedFbCfg;
+        try {
+          connectFirestoreFromConfig(JSON.parse(savedFbCfg));
+        } catch (err) {
+          console.error("自動連線 Firestore 失敗：", err);
+        }
+      }
 
       renderEvents();
       renderMemos();
-      initServiceWorker();
+      registerServiceWorkerIfAvailable();
     })();
   </script>
 </body>
