@@ -81,12 +81,19 @@
       cursor: pointer;
     }
 
-    button:disabled {
-      background: #f1f5f9;
-      border-color: #e2e8f0;
+    button:disabled,
+    button.locked-gray,
+    button.locked-gray.not-due-btn,
+    button.locked-gray.primary,
+    button.locked-gray.success,
+    button.locked-gray.success-soft,
+    button.locked-gray.danger {
+      background: #e2e8f0;
+      border-color: #cbd5e1;
       color: #94a3b8;
       cursor: not-allowed;
       pointer-events: none;
+      opacity: 0.72;
     }
 
     button.not-due-btn {
@@ -118,9 +125,11 @@
     }
 
     button.archive-btn {
-      background: #eff6ff;
-      border-color: #bfdbfe;
-      color: #1d4ed8;
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+      pointer-events: auto;
+      opacity: 1;
     }
 
     button.danger {
@@ -713,11 +722,11 @@
     }
 
     function isEventFinished(ev) {
-      return Boolean(ev && ev.completed);
+      return Boolean(ev && ev.completed === true);
     }
 
     function isEventArchived(ev) {
-      return Boolean(ev && ev.archived);
+      return Boolean(ev && ev.archived === true);
     }
 
     function detectDefaultDeviceType() {
@@ -892,13 +901,14 @@
 
     function normalizeEventItem(ev) {
       const rawAcks = ev && typeof ev.acks === "object" && ev.acks !== null ? ev.acks : {};
+      const completed = Boolean(ev && ev.completed === true);
       return {
         ...ev,
         type: "event",
-        reminded: Boolean(ev && ev.reminded),
-        completed: Boolean(ev && ev.completed),
+        reminded: completed ? true : Boolean(ev && ev.reminded),
+        completed,
         completedBy: ev && ev.completedBy ? String(ev.completedBy) : "",
-        archived: Boolean(ev && ev.archived),
+        archived: Boolean(ev && ev.archived === true),
         archivedBy: ev && ev.archivedBy ? String(ev.archivedBy) : "",
         acks: rawAcks,
         snoozedBy: ev && ev.snoozedBy ? String(ev.snoozedBy) : ""
@@ -1166,6 +1176,9 @@
 
     function handleNotDuePressStart(eventId, e) {
       if (!eventId) return;
+      state = normalizeState(state);
+      const ev = state.events.find((x) => String(x.id) === String(eventId));
+      if (!ev || isEventFinished(ev)) return;
       if (e && e.button !== undefined && e.button !== 0) return;
       clearLongPressTimer();
       longPressTimer = setTimeout(() => {
@@ -1232,6 +1245,7 @@
       const alreadyAcked = Boolean(ev.acks && ev.acks[deviceInfo.id]);
       const host = isHostDevice();
       const disAttr = finished ? "disabled" : "";
+      const lockCls = finished ? "locked-gray" : "";
 
       const stampHtml = finished ? `<div class="completed-stamp">完成</div>` : "";
 
@@ -1247,10 +1261,10 @@
       if (!due) {
         ackBtnHtml = `
           <button
-            class="small not-due-btn"
+            class="small not-due-btn ${lockCls}"
             type="button"
             ${disAttr}
-            onpointerdown="window.handleNotDuePressStart('${ev.id}', event)"
+            onpointerdown="${finished ? "" : `window.handleNotDuePressStart('${ev.id}', event)`}"
             onpointerup="window.handleNotDuePressEnd()"
             onpointerleave="window.handleNotDuePressEnd()"
             onpointercancel="window.handleNotDuePressEnd()"
@@ -1258,25 +1272,25 @@
           >⏳ 尚未到時間</button>
         `;
       } else if (alreadyAcked) {
-        ackBtnHtml = `<button class="small success-soft" type="button" ${disAttr} onclick="window.ackEventById('${ev.id}')">✓ 本機已確認</button>`;
+        ackBtnHtml = `<button class="small success-soft ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.ackEventById('${ev.id}')`}">✓ 本機已確認</button>`;
       } else {
-        ackBtnHtml = `<button class="small success" type="button" ${disAttr} onclick="window.ackEventById('${ev.id}')">✅ 確認收到</button>`;
+        ackBtnHtml = `<button class="small success ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.ackEventById('${ev.id}')`}">✅ 確認收到</button>`;
       }
 
       let dueCompleteBtnHtml = "";
       if (due) {
-        dueCompleteBtnHtml = `<button class="small primary" type="button" ${disAttr} onclick="window.completeEventById('${ev.id}')">⏰ 時間到了</button>`;
+        dueCompleteBtnHtml = `<button class="small primary ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.completeEventById('${ev.id}')`}">⏰ 時間到了</button>`;
       }
 
       let tailActionHtml = "";
       if (isArchivedTab) {
         tailActionHtml = `<button class="small blank-action" type="button" aria-label="" onclick="window.deleteEvent('${ev.id}')"></button>`;
       } else if (host) {
-        tailActionHtml = `<button class="small danger" type="button" ${disAttr} onclick="window.deleteEvent('${ev.id}')">刪除</button>`;
+        tailActionHtml = `<button class="small danger ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.deleteEvent('${ev.id}')`}">刪除</button>`;
       }
 
       const hostArchiveBarHtml = (host && finished && !isArchivedTab)
-        ? `<div class="host-archive-bar"><button class="small archive-btn" type="button" onclick="window.archiveEventById('${ev.id}', false)">📦 歸檔</button></div>`
+        ? `<div class="host-archive-bar"><button class="small archive-btn" type="button" onclick="window.archiveEventById('${ev.id}')">📦 歸檔</button></div>`
         : "";
 
       return `
@@ -1296,7 +1310,7 @@
           <div class="item-actions">
             ${ackBtnHtml}
             ${dueCompleteBtnHtml}
-            <button class="small" type="button" ${disAttr} onclick="window.snoozeEventById('${ev.id}')">+5 分鐘再提醒</button>
+            <button class="small ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.snoozeEventById('${ev.id}')`}">+5 分鐘再提醒</button>
             ${tailActionHtml}
           </div>
           ${hostArchiveBarHtml}
@@ -1426,11 +1440,11 @@
       }
       state = normalizeState(state);
       state.events = state.events.filter((x) => String(x.id) !== String(id));
-      if (activeAlarmId === id) {
+      if (String(activeAlarmId) === String(id)) {
         activeAlarmId = null;
         document.getElementById("alarmOverlay").classList.add("hidden");
       }
-      if (earlyModalEventId === id) {
+      if (String(earlyModalEventId) === String(id)) {
         closeEarlyActionModal();
       }
       saveLocalState();
@@ -1450,7 +1464,12 @@
       const overlay = document.getElementById("alarmOverlay");
       if (!activeAlarmId || overlay.classList.contains("hidden")) return;
       const ev = state.events.find((x) => String(x.id) === String(activeAlarmId));
-      if (!ev) return;
+      if (!ev || isEventFinished(ev) || isEventArchived(ev)) {
+        activeAlarmId = null;
+        overlay.classList.add("hidden");
+        stopAlarmSound();
+        return;
+      }
 
       document.getElementById("alarmTitle").textContent = ev.title || "預約時間到了";
       document.getElementById("alarmTime").textContent = "時間：" + (ev.dateTime || "").replace("T", " ").replace(/-/g, "/");
@@ -1524,26 +1543,37 @@
       runCompleteEvent(eventId, false);
     };
 
-    async function archiveEventById(eventId, isAutoArchive = false) {
+    function runArchiveEvent(eventId, isAutoArchive = false) {
+      if (!eventId) return;
       if (!isHostDevice()) {
         if (!isAutoArchive) alert("只有主機端可以手動歸檔已完成約會。");
         return;
       }
       state = normalizeState(state);
       const ev = state.events.find((x) => String(x.id) === String(eventId));
-      if (!ev || !isEventFinished(ev) || isEventArchived(ev)) return;
+      if (!ev || isEventArchived(ev)) return;
 
+      ev.completed = true;
+      ev.reminded = true;
       ev.archived = true;
       ev.archivedBy = isAutoArchive
         ? `主機 23:30 自動歸檔（${getDisplayDeviceName()}）`
         : `主機手動歸檔（${getDisplayDeviceName()}）`;
 
+      stopAlarmSound();
+      if (String(activeAlarmId) === String(eventId)) {
+        activeAlarmId = null;
+        document.getElementById("alarmOverlay").classList.add("hidden");
+      }
+
       saveLocalState();
       renderEvents();
-      await syncDocToFirestore(ev);
+      syncDocToFirestore(ev);
     }
 
-    window.archiveEventById = (eventId) => archiveEventById(eventId, false);
+    window.archiveEventById = function (eventId) {
+      runArchiveEvent(eventId, false);
+    };
 
     async function runHostNightlyAutoArchiveIfNeeded() {
       if (!isHostDevice()) return;
@@ -1590,7 +1620,7 @@
       ev.snoozedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}）`;
 
       stopAlarmSound();
-      if (activeAlarmId === eventId) {
+      if (String(activeAlarmId) === String(eventId)) {
         activeAlarmId = null;
         document.getElementById("alarmOverlay").classList.add("hidden");
       }
@@ -1667,6 +1697,7 @@
     }, 15000);
 
     function triggerAlarm(ev, shouldPlaySound = true) {
+      if (!ev || isEventFinished(ev) || isEventArchived(ev)) return;
       activeAlarmId = ev.id;
       document.getElementById("alarmOverlay").classList.remove("hidden");
       refreshActiveAlarmOverlay();
