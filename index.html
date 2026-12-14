@@ -94,6 +94,12 @@
       color: #fff;
     }
 
+    button.success-soft {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
     button.danger {
       background: #fef2f2;
       border-color: #fecaca;
@@ -586,6 +592,7 @@
     const CUSTOM_SOUND_KEY = "calendar_memo_custom_sound_v1";
     const CUSTOM_SOUND_NAME_KEY = "calendar_memo_custom_sound_name_v1";
     const DEVICE_INFO_KEY = "calendar_memo_device_info_v1";
+    const LOCAL_DISMISSED_KEY = "calendar_memo_local_dismissed_v1";
 
     let deviceInfo = loadOrCreateDeviceInfo();
     let state = loadLocalState();
@@ -604,6 +611,42 @@
 
     function pad2(n) {
       return String(n).padStart(2, "0");
+    }
+
+    function loadLocalDismissedMap() {
+      try {
+        const raw = localStorage.getItem(LOCAL_DISMISSED_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function markLocallyDismissed(ev) {
+      if (!ev || !ev.id) return;
+      const map = loadLocalDismissedMap();
+      map[ev.id] = ev.dateTime || "dismissed";
+      try {
+        localStorage.setItem(LOCAL_DISMISSED_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function clearLocallyDismissed(eventId) {
+      if (!eventId) return;
+      const map = loadLocalDismissedMap();
+      if (eventId in map) {
+        delete map[eventId];
+        try {
+          localStorage.setItem(LOCAL_DISMISSED_KEY, JSON.stringify(map));
+        } catch (e) {}
+      }
+    }
+
+    function isLocallyDismissedForCurrentTime(ev) {
+      if (!ev || !ev.id) return false;
+      const map = loadLocalDismissedMap();
+      return Boolean(map[ev.id] && map[ev.id] === (ev.dateTime || "dismissed"));
     }
 
     function detectDefaultDeviceType() {
@@ -1043,6 +1086,9 @@
       container.innerHTML = sorted.map((ev) => {
         const ackSummary = formatAckSummaryText(ev);
         const snoozeNote = ev.snoozedBy ? `<div class="item-meta">🔁 最近延後：${escapeHtml(ev.snoozedBy)}</div>` : "";
+        const alreadyAcked = Boolean(ev.acks && ev.acks[deviceInfo.id]);
+        const ackBtnClass = alreadyAcked ? "small success-soft" : "small success";
+        const ackBtnLabel = alreadyAcked ? "✓ 本機已確認" : "✅ 確認收到";
         return `
           <div class="item-row">
             <div class="item-top">
@@ -1055,6 +1101,7 @@
               </div>
             </div>
             <div class="item-actions">
+              <button class="${ackBtnClass}" type="button" onclick="window.ackEventById('${ev.id}')">${ackBtnLabel}</button>
               <button class="small" type="button" onclick="window.snoozeEventById('${ev.id}')">+5 分鐘再提醒</button>
               <button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>
             </div>
@@ -1151,6 +1198,7 @@
     window.deleteEvent = async (id) => {
       state = normalizeState(state);
       state.events = state.events.filter((x) => x.id !== id);
+      clearLocallyDismissed(id);
       if (activeAlarmId === id) {
         activeAlarmId = null;
         document.getElementById("alarmOverlay").classList.add("hidden");
@@ -1188,65 +1236,10 @@
       }
     }
 
-    async function snoozeEventById(eventId) {
+    async function ackEventById(eventId) {
+      if (!eventId) return;
       state = normalizeState(state);
       const ev = state.events.find((x) => x.id === eventId);
-      if (!ev) return;
-
-      const baseDate = new Date(ev.dateTime);
-      const nextDate = isNaN(baseDate.getTime())
-        ? new Date(Date.now() + 5 * 60 * 1000)
-        : new Date(baseDate.getTime() + 5 * 60 * 1000);
-
-      ev.dateTime = formatLocalDateTime(nextDate);
-      ev.reminded = false;
-      ev.acks = {};
-      ev.snoozedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}）`;
-
-      stopAlarmSound();
-      if (activeAlarmId === eventId) {
-        activeAlarmId = null;
-        document.getElementById("alarmOverlay").classList.add("hidden");
-      }
-
-      saveLocalState();
-      renderEvents();
-      await syncDocToFirestore(ev);
-    }
-
-    window.snoozeEventById = snoozeEventById;
-
-    setInterval(() => {
-      state = normalizeState(state);
-      const now = Date.now();
-      for (const ev of state.events) {
-        if (ev.reminded) continue;
-        const target = new Date(ev.dateTime).getTime();
-        if (!isNaN(target) && now >= target && now - target < 5 * 60 * 1000) {
-          ev.reminded = true;
-          saveLocalState();
-          renderEvents();
-          triggerAlarm(ev);
-          syncDocToFirestore(ev);
-          break;
-        }
-      }
-    }, 15000);
-
-    function triggerAlarm(ev) {
-      activeAlarmId = ev.id;
-      document.getElementById("alarmOverlay").classList.remove("hidden");
-      refreshActiveAlarmOverlay();
-      if (soundEnabled) {
-        playAlarmSound(false);
-        triggerStrongVibration();
-      }
-    }
-
-    document.getElementById("btnAckAlarm").addEventListener("click", async () => {
-      if (!activeAlarmId) return;
-      state = normalizeState(state);
-      const ev = state.events.find((x) => x.id === activeAlarmId);
       if (!ev) return;
 
       if (!ev.acks || typeof ev.acks !== "object") {
@@ -1263,10 +1256,110 @@
       renderEvents();
       refreshActiveAlarmOverlay();
       await syncDocToFirestore(ev);
+    }
+
+    window.ackEventById = ackEventById;
+
+    async function snoozeEventById(eventId) {
+      state = normalizeState(state);
+      const ev = state.events.find((x) => x.id === eventId);
+      if (!ev) return;
+
+      const baseDate = new Date(ev.dateTime);
+      const nextDate = isNaN(baseDate.getTime())
+        ? new Date(Date.now() + 5 * 60 * 1000)
+        : new Date(baseDate.getTime() + 5 * 60 * 1000);
+
+      ev.dateTime = formatLocalDateTime(nextDate);
+      ev.reminded = false;
+      ev.acks = {};
+      ev.snoozedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}）`;
+      clearLocallyDismissed(eventId);
+
+      stopAlarmSound();
+      if (activeAlarmId === eventId) {
+        activeAlarmId = null;
+        document.getElementById("alarmOverlay").classList.add("hidden");
+      }
+
+      saveLocalState();
+      renderEvents();
+      await syncDocToFirestore(ev);
+    }
+
+    window.snoozeEventById = snoozeEventById;
+
+    // 解鎖手機或切回前台時，自動補跳出「過去 60 分鐘內已到期、且本機尚未確認」的預約彈窗
+    function checkAndShowUnackedAlarm(playSoundIfTriggered = false) {
+      const overlay = document.getElementById("alarmOverlay");
+      if (activeAlarmId && !overlay.classList.contains("hidden")) {
+        refreshActiveAlarmOverlay();
+        return;
+      }
+
+      state = normalizeState(state);
+      const now = Date.now();
+      const sorted = [...state.events].sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+      for (const ev of sorted) {
+        const target = new Date(ev.dateTime).getTime();
+        if (isNaN(target)) continue;
+        const elapsed = now - target;
+        const alreadyAckedByThisDevice = Boolean(ev.acks && ev.acks[deviceInfo.id]);
+        if (elapsed >= 0 && elapsed <= 60 * 60 * 1000 && !alreadyAckedByThisDevice && !isLocallyDismissedForCurrentTime(ev)) {
+          triggerAlarm(ev, playSoundIfTriggered);
+          break;
+        }
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        checkAndShowUnackedAlarm(false);
+      }
+    });
+
+    window.addEventListener("focus", () => {
+      checkAndShowUnackedAlarm(false);
+    });
+
+    setInterval(() => {
+      state = normalizeState(state);
+      const now = Date.now();
+      for (const ev of state.events) {
+        if (ev.reminded) continue;
+        const target = new Date(ev.dateTime).getTime();
+        if (!isNaN(target) && now >= target && now - target < 5 * 60 * 1000) {
+          ev.reminded = true;
+          saveLocalState();
+          renderEvents();
+          triggerAlarm(ev, true);
+          syncDocToFirestore(ev);
+          break;
+        }
+      }
+    }, 15000);
+
+    function triggerAlarm(ev, shouldPlaySound = true) {
+      activeAlarmId = ev.id;
+      document.getElementById("alarmOverlay").classList.remove("hidden");
+      refreshActiveAlarmOverlay();
+      if (shouldPlaySound && soundEnabled) {
+        playAlarmSound(false);
+        triggerStrongVibration();
+      }
+    }
+
+    document.getElementById("btnAckAlarm").addEventListener("click", async () => {
+      if (!activeAlarmId) return;
+      await ackEventById(activeAlarmId);
     });
 
     document.getElementById("btnDismissAlarm").addEventListener("click", () => {
       stopAlarmSound();
+      if (activeAlarmId) {
+        const ev = state.events.find((x) => x.id === activeAlarmId);
+        if (ev) markLocallyDismissed(ev);
+      }
       document.getElementById("alarmOverlay").classList.add("hidden");
       activeAlarmId = null;
     });
@@ -1333,6 +1426,7 @@
           renderEvents();
           renderMemos();
           refreshActiveAlarmOverlay();
+          checkAndShowUnackedAlarm(false);
           setSyncBadge("Firestore 已連線", true);
         },
         (err) => {
@@ -1515,6 +1609,7 @@
 
       renderEvents();
       renderMemos();
+      checkAndShowUnackedAlarm(false);
       registerServiceWorkerIfAvailable();
     })();
   </script>
