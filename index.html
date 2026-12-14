@@ -1620,7 +1620,7 @@
       ev.snoozedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}）`;
 
       stopAlarmSound();
-      if (String(activeAlarmId) === String(eventId)) {
+      if (activeAlarmId === eventId) {
         activeAlarmId = null;
         document.getElementById("alarmOverlay").classList.add("hidden");
       }
