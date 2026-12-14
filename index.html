@@ -563,7 +563,7 @@
         </div>
         <div class="item-actions">
           <button id="btnTestSound" class="small primary" type="button">🔊 試聽響鈴</button>
-          <button id="btnClearCustomSound" class="small" type="button">還原內建旋律</button>
+          <button id="btnClearCustomSound" type="button" class="small">還原內建旋律</button>
         </div>
       </div>
 
@@ -625,7 +625,7 @@
       <div class="item-actions" style="justify-content:center;">
         <button id="btnEarlyComplete" class="primary" type="button">提前完成</button>
         <button id="btnEarlyDelete" class="danger" type="button">刪除</button>
-        <button id="btnCloseEarlyModal" type="button">取消</button>
+        <button id="btnCloseEarlyModal" type="button">關閉</button>
       </div>
     </div>
   </div>
@@ -640,7 +640,6 @@
       <div id="alarmAckStatus" class="alarm-ack-box">尚未有裝置確認此提醒。</div>
       <div class="item-actions" style="justify-content:center; margin-top:16px;">
         <button id="btnAckAlarm" class="success" type="button">✅ 確認收到</button>
-        <button id="btnSnooze" type="button">5 分鐘後再提醒</button>
         <button id="btnDismissAlarm" class="primary" type="button">知道了（5 分鐘後再提醒）</button>
       </div>
     </div>
@@ -673,7 +672,6 @@
     let activeAlarmId = null;
     let earlyModalEventId = null;
     let longPressTimer = null;
-    let longPressTriggered = false;
 
     const nowInit = new Date();
     let pickerViewYear = nowInit.getFullYear();
@@ -1151,9 +1149,7 @@
       if (!eventId) return;
       if (e && e.button !== undefined && e.button !== 0) return;
       clearLongPressTimer();
-      longPressTriggered = false;
       longPressTimer = setTimeout(() => {
-        longPressTriggered = true;
         longPressTimer = null;
         openEarlyActionModal(eventId);
       }, LONG_PRESS_MS);
@@ -1190,15 +1186,15 @@
     document.getElementById("btnCloseEarlyModal").addEventListener("click", closeEarlyActionModal);
 
     document.getElementById("btnEarlyComplete").addEventListener("click", async () => {
-      if (!earlyModalEventId) return;
       const targetId = earlyModalEventId;
-      closeEarlyActionModal();
+      if (!targetId) return;
       await completeEventById(targetId, true);
+      closeEarlyActionModal();
     });
 
     document.getElementById("btnEarlyDelete").addEventListener("click", async () => {
-      if (!earlyModalEventId) return;
       const targetId = earlyModalEventId;
+      if (!targetId) return;
       closeEarlyActionModal();
       await deleteEvent(targetId);
     });
@@ -1238,13 +1234,9 @@
         ackBtnHtml = `<button class="small success" type="button" onclick="window.ackEventById('${ev.id}')">✅ 確認收到</button>`;
       }
 
-      let completeBtnHtml = "";
-      if (!finished) {
-        if (!due) {
-          completeBtnHtml = `<button class="small" type="button" disabled>⏳ 到時間可完成</button>`;
-        } else {
-          completeBtnHtml = `<button class="small primary" type="button" onclick="window.completeEventById('${ev.id}')">🏁 完成</button>`;
-        }
+      let dueCompleteBtnHtml = "";
+      if (!finished && due) {
+        dueCompleteBtnHtml = `<button class="small primary" type="button" onclick="window.completeEventById('${ev.id}')">⏰ 時間到了</button>`;
       }
 
       let hostArchiveBtnHtml = "";
@@ -1273,7 +1265,7 @@
           </div>
           <div class="item-actions">
             ${ackBtnHtml}
-            ${completeBtnHtml}
+            ${dueCompleteBtnHtml}
             ${hostArchiveBtnHtml}
             <button class="small" type="button" onclick="window.snoozeEventById('${ev.id}')">+5 分鐘再提醒</button>
             ${tailActionHtml}
@@ -1472,7 +1464,8 @@
       if (!eventId) return;
       state = normalizeState(state);
       const ev = state.events.find((x) => x.id === eventId);
-      if (!ev || (!isEventDue(ev) && !allowEarlyComplete)) return;
+      if (!ev) return;
+      if (!isEventDue(ev) && !allowEarlyComplete) return;
 
       ev.completed = true;
       ev.reminded = true;
@@ -1660,11 +1653,6 @@
 
     // 按下「知道了」：關閉當下警示窗並直接排入 5 分鐘後再提醒一次
     document.getElementById("btnDismissAlarm").addEventListener("click", async () => {
-      if (!activeAlarmId) return;
-      await snoozeEventById(activeAlarmId);
-    });
-
-    document.getElementById("btnSnooze").addEventListener("click", async () => {
       if (!activeAlarmId) return;
       await snoozeEventById(activeAlarmId);
     });
