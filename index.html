@@ -1187,15 +1187,15 @@
 
     document.getElementById("btnEarlyComplete").addEventListener("click", async () => {
       const targetId = earlyModalEventId;
+      closeEarlyActionModal();
       if (!targetId) return;
       await completeEventById(targetId, true);
-      closeEarlyActionModal();
     });
 
     document.getElementById("btnEarlyDelete").addEventListener("click", async () => {
       const targetId = earlyModalEventId;
-      if (!targetId) return;
       closeEarlyActionModal();
+      if (!targetId) return;
       await deleteEvent(targetId);
     });
 
@@ -1464,7 +1464,10 @@
       if (!eventId) return;
       state = normalizeState(state);
       const ev = state.events.find((x) => x.id === eventId);
-      if (!ev) return;
+      if (!ev) {
+        alert("找不到這筆預約資料，可能已被移除。");
+        return;
+      }
       if (!isEventDue(ev) && !allowEarlyComplete) return;
 
       ev.completed = true;
@@ -1675,6 +1678,7 @@
         await db.collection(getCollectionName()).doc(item.id).set(item, { merge: true });
       } catch (err) {
         console.error("寫入 Firestore 失敗：", err);
+        alert("同步到雲端失敗，但本機已更新：" + (err && err.message ? err.message : String(err)));
       }
     }
 
