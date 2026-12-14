@@ -561,7 +561,7 @@
     <section id="tab-settings" class="hidden">
       <div class="card">
         <h2>本機裝置身分設定</h2>
-        <p class="muted">設定為「電腦／主機」可進行手動歸檔並執行每天晚上 23:30 自動歸檔；手機與平板僅供接收提醒與完成約會。</p>
+        <p class="muted">設定為「電腦／主機」僅用於保存與歸檔完成紀錄（不跑鬧鐘響鈴與提醒彈窗）；手機與平板負責接收提醒與完成約會。</p>
         <div class="form-group">
           <label for="deviceNameInput">這台裝置的名稱（自行命名）</label>
           <input id="deviceNameInput" type="text" placeholder="例如：客廳平板、我的手機、書房主機" />
@@ -571,7 +571,7 @@
           <select id="deviceTypeSelect">
             <option value="phone">📱 手機（客端）</option>
             <option value="tablet">📲 平板（客端）</option>
-            <option value="desktop">💻 電腦／主機</option>
+            <option value="desktop">💻 電腦／主機（純完成紀錄＋歸檔）</option>
           </select>
         </div>
         <div class="item-actions">
@@ -580,7 +580,7 @@
         <div id="deviceInfoSummary" class="muted" style="margin-top:8px;"></div>
       </div>
 
-      <div class="card">
+      <div id="clientSoundCard" class="card">
         <h2>網頁端響鈴音效</h2>
         <p class="muted">
           未選擇自訂音檔時，會播放內建鬧鐘連響旋律；也可挑選本機音效檔（MP3/WAV/M4A）作為專屬響鈴，並可試聽。
@@ -596,7 +596,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div id="clientPushCard" class="card">
         <h2>PWA 系統推播設定（iPhone 鎖屏通知）</h2>
         <p class="muted">
           請先將本頁「加入主畫面」並從主畫面圖示開啟，再填入 VAPID Public Key 並點擊下方按鈕啟用系統推播。
@@ -619,7 +619,7 @@
 
       <div class="card">
         <h2>Firebase Firestore 雲端同步</h2>
-        <p class="muted">貼上你的 Firebase Web 設定 JSON，讓預約與記事存入雲端資料庫。</p>
+        <p class="muted">貼上你的 Firebase Web 設定 JSON，讓預約、完成紀錄與記事存入雲端資料庫。</p>
         <div class="form-group">
           <label for="colInput">資料集合名稱（Collection）</label>
           <input id="colInput" type="text" value="calendar_memo_items" />
@@ -659,7 +659,7 @@
     </div>
   </div>
 
-  <!-- 畫面開啟時的提醒彈窗 -->
+  <!-- 畫面開啟時的提醒彈窗（僅客端使用） -->
   <div id="alarmOverlay" class="alarm-overlay hidden">
     <div class="alarm-box">
       <div style="font-size:36px;">⏰</div>
@@ -788,6 +788,26 @@
       return `未命名${getDeviceTypeLabel(deviceInfo.type)}`;
     }
 
+    function applyHostModeVisibility() {
+      const host = isHostDevice();
+      const soundBtn = document.getElementById("btnEnableSound");
+      const soundCard = document.getElementById("clientSoundCard");
+      const pushCard = document.getElementById("clientPushCard");
+
+      if (host) {
+        soundEnabled = false;
+        stopAlarmSound();
+        activeAlarmId = null;
+        const overlay = document.getElementById("alarmOverlay");
+        if (overlay) overlay.classList.add("hidden");
+      }
+
+      if (soundBtn) soundBtn.classList.toggle("hidden", host);
+      if (soundCard) soundCard.classList.toggle("hidden", host);
+      if (pushCard) pushCard.classList.toggle("hidden", host);
+      updateSoundButtonUI();
+    }
+
     function renderDeviceSettingsUI() {
       const nameInput = document.getElementById("deviceNameInput");
       const typeSelect = document.getElementById("deviceTypeSelect");
@@ -795,7 +815,9 @@
       if (nameInput) nameInput.value = deviceInfo.name || "";
       if (typeSelect) typeSelect.value = deviceInfo.type || "phone";
       if (summaryEl) {
-        const roleText = isHostDevice() ? "主機權限（可手動歸檔＋每日 23:30 自動歸檔）" : "客端權限（僅可收提醒與按完成）";
+        const roleText = isHostDevice()
+          ? "主機純紀錄模式（不響鈴、不跳提醒；可手動歸檔＋每日 23:30 自動歸檔＋保存紀錄）"
+          : "客端提醒模式（可收提醒、按完成與同步）";
         summaryEl.textContent =
           `目前裝置：${getDeviceTypeIcon(deviceInfo.type)} ${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}｜${roleText}）`;
       }
@@ -807,9 +829,13 @@
       deviceInfo.name = nameVal;
       deviceInfo.type = ["phone", "tablet", "desktop"].includes(typeVal) ? typeVal : "phone";
       saveDeviceInfoToStorage();
+      applyHostModeVisibility();
       renderDeviceSettingsUI();
       renderEvents();
       refreshActiveAlarmOverlay();
+      if (!isHostDevice()) {
+        registerServiceWorkerIfAvailable();
+      }
       alert("已儲存這台裝置的名稱與類型。");
     });
 
@@ -971,8 +997,9 @@
           renderEvents();
         }
         if (target === "settings") {
+          applyHostModeVisibility();
           renderDeviceSettingsUI();
-          updatePushStatusUI();
+          if (!isHostDevice()) updatePushStatusUI();
         }
       });
     });
@@ -980,6 +1007,11 @@
     function updateSoundButtonUI() {
       const btn = document.getElementById("btnEnableSound");
       if (!btn) return;
+      if (isHostDevice()) {
+        soundEnabled = false;
+        btn.setAttribute("aria-pressed", "false");
+        return;
+      }
       btn.setAttribute("aria-pressed", String(soundEnabled));
       if (soundEnabled) {
         btn.textContent = "🕰️ 啟動";
@@ -993,6 +1025,7 @@
     }
 
     function ensureAudioContext() {
+      if (isHostDevice()) return;
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
         if (!audioCtx) audioCtx = new AudioContextClass();
@@ -1001,6 +1034,7 @@
     }
 
     document.getElementById("btnEnableSound").addEventListener("click", () => {
+      if (isHostDevice()) return;
       soundEnabled = !soundEnabled;
       if (soundEnabled) {
         ensureAudioContext();
@@ -1013,6 +1047,7 @@
     });
 
     function triggerStrongVibration() {
+      if (isHostDevice()) return;
       if (navigator.vibrate) {
         navigator.vibrate([400, 180, 400, 180, 600, 200, 400]);
       }
@@ -1026,6 +1061,7 @@
     }
 
     function playAlarmSound(forcePlay = false) {
+      if (isHostDevice()) return;
       if (!forcePlay && !soundEnabled) return;
 
       const customDataUrl = localStorage.getItem(CUSTOM_SOUND_KEY);
@@ -1042,6 +1078,7 @@
     }
 
     function playMelodyChime() {
+      if (isHostDevice()) return;
       ensureAudioContext();
       if (!audioCtx) return;
 
@@ -1080,6 +1117,7 @@
     }
 
     document.getElementById("customSoundFile").addEventListener("change", (e) => {
+      if (isHostDevice()) return;
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       if (file.size > 2.2 * 1024 * 1024) {
@@ -1102,12 +1140,14 @@
     });
 
     document.getElementById("btnTestSound").addEventListener("click", () => {
+      if (isHostDevice()) return;
       ensureAudioContext();
       playAlarmSound(true);
       triggerStrongVibration();
     });
 
     document.getElementById("btnClearCustomSound").addEventListener("click", () => {
+      if (isHostDevice()) return;
       localStorage.removeItem(CUSTOM_SOUND_KEY);
       localStorage.removeItem(CUSTOM_SOUND_NAME_KEY);
       document.getElementById("customSoundFile").value = "";
@@ -1117,6 +1157,7 @@
     });
 
     function downloadICS(ev) {
+      if (isHostDevice()) return;
       const dt = new Date(ev.dateTime);
       if (isNaN(dt.getTime())) return;
       const fmtLocal = (d) =>
@@ -1462,6 +1503,12 @@
 
     function refreshActiveAlarmOverlay() {
       const overlay = document.getElementById("alarmOverlay");
+      if (isHostDevice()) {
+        activeAlarmId = null;
+        if (overlay) overlay.classList.add("hidden");
+        stopAlarmSound();
+        return;
+      }
       if (!activeAlarmId || overlay.classList.contains("hidden")) return;
       const ev = state.events.find((x) => String(x.id) === String(activeAlarmId));
       if (!ev || isEventFinished(ev) || isEventArchived(ev)) {
@@ -1633,6 +1680,12 @@
     window.snoozeEventById = snoozeEventById;
 
     function checkAndShowUnackedAlarm(playSoundIfTriggered = false) {
+      if (isHostDevice()) {
+        activeAlarmId = null;
+        document.getElementById("alarmOverlay").classList.add("hidden");
+        return;
+      }
+
       const overlay = document.getElementById("alarmOverlay");
       if (activeAlarmId && !overlay.classList.contains("hidden")) {
         refreshActiveAlarmOverlay();
@@ -1658,13 +1711,17 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         renderEvents();
-        checkAndShowUnackedAlarm(false);
+        if (!isHostDevice()) {
+          checkAndShowUnackedAlarm(false);
+        }
       }
     });
 
     window.addEventListener("focus", () => {
       renderEvents();
-      checkAndShowUnackedAlarm(false);
+      if (!isHostDevice()) {
+        checkAndShowUnackedAlarm(false);
+      }
     });
 
     setInterval(() => {
@@ -1680,6 +1737,7 @@
         if (!isNaN(target) && now >= target) {
           hasNewlyDueEvent = true;
         }
+        if (isHostDevice()) continue;
         if (ev.reminded) continue;
         if (!isNaN(target) && now >= target && now - target < 5 * 60 * 1000) {
           ev.reminded = true;
@@ -1697,6 +1755,7 @@
     }, 15000);
 
     function triggerAlarm(ev, shouldPlaySound = true) {
+      if (isHostDevice()) return;
       if (!ev || isEventFinished(ev) || isEventArchived(ev)) return;
       activeAlarmId = ev.id;
       document.getElementById("alarmOverlay").classList.remove("hidden");
@@ -1708,12 +1767,12 @@
     }
 
     document.getElementById("btnAckAlarm").addEventListener("click", async () => {
-      if (!activeAlarmId) return;
+      if (isHostDevice() || !activeAlarmId) return;
       await ackEventById(activeAlarmId);
     });
 
     document.getElementById("btnDismissAlarm").addEventListener("click", async () => {
-      if (!activeAlarmId) return;
+      if (isHostDevice() || !activeAlarmId) return;
       await snoozeEventById(activeAlarmId);
     });
 
@@ -1772,8 +1831,10 @@
           saveLocalState();
           renderEvents();
           renderMemos();
-          refreshActiveAlarmOverlay();
-          checkAndShowUnackedAlarm(false);
+          if (!isHostDevice()) {
+            refreshActiveAlarmOverlay();
+            checkAndShowUnackedAlarm(false);
+          }
           runHostNightlyAutoArchiveIfNeeded();
           setSyncBadge("Firestore 已連線", true);
         },
@@ -1857,6 +1918,7 @@
     }
 
     async function registerServiceWorkerIfAvailable() {
+      if (isHostDevice()) return;
       if (!("serviceWorker" in navigator)) {
         updatePushStatusUI();
         return;
@@ -1872,6 +1934,7 @@
     }
 
     document.getElementById("btnSubscribePush").addEventListener("click", async () => {
+      if (isHostDevice()) return;
       const msgEl = document.getElementById("pushMessage");
       const vapidKey = (document.getElementById("vapidPublicKeyInput").value || "").trim();
       const pushCol = (document.getElementById("pushColInput").value || "push_subscriptions").trim();
@@ -1930,6 +1993,7 @@
 
     (function initApp() {
       initTimeSelects();
+      applyHostModeVisibility();
       renderDeviceSettingsUI();
       updateCustomSoundInfo();
       updateSoundButtonUI();
@@ -1955,9 +2019,13 @@
 
       renderEvents();
       renderMemos();
-      checkAndShowUnackedAlarm(false);
+      if (!isHostDevice()) {
+        checkAndShowUnackedAlarm(false);
+      }
       runHostNightlyAutoArchiveIfNeeded();
-      registerServiceWorkerIfAvailable();
+      if (!isHostDevice()) {
+        registerServiceWorkerIfAvailable();
+      }
     })();
   </script>
 </body>
