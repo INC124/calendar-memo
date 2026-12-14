@@ -309,7 +309,6 @@
   <header>
     <h1>行事曆記事簿</h1>
     <div class="header-actions">
-      <button id="btnEnableSound" class="small alarm-off" type="button" aria-pressed="false">🔕 關閉</button>
       <button id="btnManualSync" class="small" type="button" title="立即從雲端重抓最新資料">🔄</button>
       <span id="syncStatus" class="status-badge">本機模式</span>
     </div>
@@ -368,7 +367,7 @@
     <section id="tab-completed" class="hidden">
       <div class="card">
         <h2>已完成約會</h2>
-        <p class="muted">已由主機手動歸檔，或於每天晚上 23:30 由主機自動歸檔的完成約會會顯示在這裡。</p>
+        <p class="muted">已完成的約會會直接移入這裡，並由主機保存與執行每日 23:30 自動歸檔紀錄。</p>
         <div id="completedEventList"></div>
       </div>
     </section>
@@ -411,7 +410,7 @@
     <section id="tab-settings" class="hidden">
       <div class="card">
         <h2>本機裝置身分設定</h2>
-        <p class="muted">電腦／主機僅顯示客端紀錄與執行歸檔（不建預約、不建記事、不響鈴、不跳提醒）；手機／平板可建檔與接收提醒。</p>
+        <p class="muted">電腦／主機僅顯示紀錄與執行歸檔（不可刪除預約、不建檔、不響鈴、不跳提醒）；手機／平板可建預約、刪除預約與接收提醒。</p>
         <div class="form-group">
           <label for="deviceNameInput">這台裝置的名稱（自行命名）</label>
           <input id="deviceNameInput" type="text" placeholder="例如：客廳平板、我的手機、書房主機" />
@@ -432,8 +431,9 @@
 
       <div id="clientSoundCard" class="card">
         <h2>網頁端鬧鐘響鈴</h2>
-        <p class="muted">客端到期提醒時，開啟音效開關可播放內建鬧鐘連響旋律與震動，也可試聽。</p>
+        <p class="muted">客端到期提醒時，可切換開啟或關閉內建鬧鐘連響旋律與震動，也可試聽。</p>
         <div class="item-actions">
+          <button id="btnEnableSound" class="small alarm-off" type="button" aria-pressed="false">🔕 關閉</button>
           <button id="btnTestSound" class="small primary" type="button">🔊 試聽響鈴</button>
         </div>
       </div>
@@ -549,7 +549,7 @@
     const pad2 = (n) => String(n).padStart(2, "0");
     const isHostDevice = () => Boolean(deviceInfo && deviceInfo.type === "desktop");
     const isEventFinished = (ev) => Boolean(ev && ev.completed === true);
-    const isEventArchived = (ev) => Boolean(ev && ev.archived === true);
+    const isEventArchived = (ev) => Boolean(ev && (ev.archived === true || ev.completed === true));
 
     function isEventDue(ev) {
       if (!ev || !ev.dateTime) return false;
@@ -641,13 +641,13 @@
       const host = isHostDevice();
       document.getElementById("clientCreateEventCard").classList.toggle("hidden", host);
       document.getElementById("clientCreateMemoCard").classList.toggle("hidden", host);
-      document.getElementById("btnEnableSound").classList.toggle("hidden", host);
       document.getElementById("clientSoundCard").classList.toggle("hidden", host);
       document.getElementById("clientPushCard").classList.toggle("hidden", host);
 
       if (host) {
         stopAlarmSound();
         closeAlarmModal();
+        closeEarlyActionModal();
         document.getElementById("dtPickerPanel").classList.add("hidden");
       }
       updateSoundButtonUI();
@@ -657,8 +657,8 @@
       document.getElementById("deviceNameInput").value = deviceInfo.name || "";
       document.getElementById("deviceTypeSelect").value = deviceInfo.type || "phone";
       const roleText = isHostDevice()
-        ? "主機純紀錄模式（僅檢視客端紀錄與歸檔，不建檔、不響鈴、不跳提醒）"
-        : "客端模式（可建預約與記事、收提醒、按完成與同步）";
+        ? "主機純紀錄模式（僅檢視客端紀錄與歸檔，不可刪除預約、不建檔、不響鈴、不跳提醒）"
+        : "客端模式（可建預約與記事、刪除預約、收提醒、按完成與同步）";
       document.getElementById("deviceInfoSummary").textContent =
         `目前裝置：${getDeviceTypeIcon(deviceInfo.type)} ${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}｜${roleText}）`;
     }
@@ -747,6 +747,7 @@
 
     function normalizeEventItem(ev) {
       const completed = Boolean(ev && ev.completed === true);
+      const archived = Boolean(ev && ev.archived === true) || completed;
       return {
         ...ev,
         type: "event",
@@ -754,7 +755,7 @@
         reminded: completed ? true : Boolean(ev && ev.reminded),
         completed,
         completedBy: ev && ev.completedBy ? String(ev.completedBy) : "",
-        archived: Boolean(ev && ev.archived === true),
+        archived,
         archivedBy: ev && ev.archivedBy ? String(ev.archivedBy) : "",
         acks: ev && typeof ev.acks === "object" && ev.acks !== null ? ev.acks : {},
         snoozedBy: ev && ev.snoozedBy ? String(ev.snoozedBy) : ""
@@ -891,9 +892,9 @@
     }
 
     window.handleNotDuePressStart = (eventId, e) => {
-      if (!eventId || (e && e.button !== undefined && e.button !== 0)) return;
+      if (isHostDevice() || !eventId || (e && e.button !== undefined && e.button !== 0)) return;
       const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
-      if (!ev || isEventFinished(ev)) return;
+      if (!ev || isEventFinished(ev) || isEventArchived(ev)) return;
       clearLongPressTimer();
       longPressTimer = setTimeout(() => {
         longPressTimer = null;
@@ -937,7 +938,7 @@
 
       let ackBtnHtml = "";
       if (!due) {
-        ackBtnHtml = `<button class="small not-due-btn ${lockCls}" type="button" ${disAttr} onpointerdown="${finished ? "" : `window.handleNotDuePressStart('${ev.id}', event)`}" onpointerup="window.handleNotDuePressEnd()" onpointerleave="window.handleNotDuePressEnd()" onpointercancel="window.handleNotDuePressEnd()" oncontextmenu="window.handleNotDueContextMenu(event)">⏳ 尚未到時間</button>`;
+        ackBtnHtml = `<button class="small not-due-btn ${lockCls}" type="button" ${disAttr} onpointerdown="${(finished || host) ? "" : `window.handleNotDuePressStart('${ev.id}', event)`}" onpointerup="window.handleNotDuePressEnd()" onpointerleave="window.handleNotDuePressEnd()" onpointercancel="window.handleNotDuePressEnd()" oncontextmenu="window.handleNotDueContextMenu(event)">⏳ 尚未到時間</button>`;
       } else if (alreadyAcked) {
         ackBtnHtml = `<button class="small success-soft ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.ackEventById('${ev.id}')`}">✓ 本機已確認</button>`;
       } else {
@@ -948,13 +949,11 @@
         ? `<button class="small primary ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.completeEventById('${ev.id}')`}">⏰ 時間到了</button>`
         : "";
 
-      const tailActionHtml = isArchivedTab
-        ? `<button class="small blank-action" type="button" aria-label="" onclick="window.deleteEvent('${ev.id}')"></button>`
-        : host
-          ? `<button class="small danger ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.deleteEvent('${ev.id}')`}">刪除</button>`
-          : "";
+      const deleteBtnHtml = (!host && !finished)
+        ? `<button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>`
+        : "";
 
-      const hostArchiveBarHtml = (host && finished && !isArchivedTab)
+      const hostArchiveBarHtml = (host && isArchivedTab && !ev.archivedBy)
         ? `<div class="host-archive-bar"><button class="small archive-btn" type="button" onclick="window.archiveEventById('${ev.id}')">📦 歸檔</button></div>`
         : "";
 
@@ -976,7 +975,7 @@
             ${ackBtnHtml}
             ${dueCompleteBtnHtml}
             <button class="small ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.snoozeEventById('${ev.id}')`}">+5 分鐘再提醒</button>
-            ${tailActionHtml}
+            ${deleteBtnHtml}
           </div>
           ${hostArchiveBarHtml}
         </div>
@@ -992,7 +991,7 @@
         : `<p class="muted">目前還沒有進行中的預約提醒。</p>`;
       document.getElementById("completedEventList").innerHTML = archived.length
         ? archived.map((ev) => buildEventCardHtml(ev, true)).join("")
-        : `<p class="muted">目前還沒有已歸檔的完成約會。</p>`;
+        : `<p class="muted">目前還沒有已完成約會紀錄。</p>`;
     }
 
     function renderMemos() {
@@ -1062,7 +1061,7 @@
     document.getElementById("memoSearch").addEventListener("input", renderMemos);
 
     window.deleteEvent = async (id) => {
-      if (!isHostDevice()) { alert("只有主機端可刪除預約。"); return; }
+      if (isHostDevice()) { alert("主機端僅供紀錄與顯示，不能刪除預約。"); return; }
       const targetId = String(id || "");
       if (!targetId) return;
       rememberDeletedId(targetId);
@@ -1118,7 +1117,7 @@
       if (!ev || isItemDeleted(ev) || (!allowEarlyComplete && !isEventDue(ev))) return;
       ev.completed = true;
       ev.reminded = true;
-      ev.archived = false;
+      ev.archived = true;
       ev.completedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}${allowEarlyComplete ? "・完成" : ""}）`;
       ev.acks = ev.acks && typeof ev.acks === "object" ? ev.acks : {};
       ev.acks[deviceInfo.id] = {
@@ -1133,14 +1132,13 @@
     window.completeEventById = (eventId) => runCompleteEvent(eventId, false);
 
     window.archiveEventById = (eventId) => {
-      if (!isHostDevice()) { alert("只有主機端可以手動歸檔已完成約會。"); return; }
+      if (!isHostDevice()) { alert("只有主機端可以執行歸檔。"); return; }
       const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
-      if (!ev || isItemDeleted(ev) || isEventArchived(ev)) return;
+      if (!ev || isItemDeleted(ev)) return;
       ev.completed = true;
       ev.reminded = true;
       ev.archived = true;
-      ev.archivedBy = `主機手動歸檔（${getDisplayDeviceName()}）`;
-      if (String(activeAlarmId) === String(eventId)) closeAlarmModal();
+      ev.archivedBy = `主機歸檔（${getDisplayDeviceName()}）`;
       saveLocalState();
       renderEvents();
       syncDocToFirestore(ev);
@@ -1153,7 +1151,7 @@
       const todayKey = getTodayDateKey(now);
       if (localStorage.getItem(AUTO_ARCHIVE_DATE_KEY) === todayKey) return;
 
-      const targets = normalizeState(state).events.filter((ev) => !isItemDeleted(ev) && isEventFinished(ev) && !isEventArchived(ev));
+      const targets = normalizeState(state).events.filter((ev) => !isItemDeleted(ev) && isEventFinished(ev) && !ev.archivedBy);
       for (const ev of targets) {
         ev.archived = true;
         ev.archivedBy = `主機 23:30 自動歸檔（${getDisplayDeviceName()}）`;
