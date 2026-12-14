@@ -82,6 +82,13 @@
       cursor: pointer;
     }
 
+    button:disabled {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
     button.primary {
       background: var(--primary);
       border-color: var(--primary);
@@ -104,6 +111,14 @@
       background: #fef2f2;
       border-color: #fecaca;
       color: var(--danger);
+    }
+
+    button.blank-action {
+      min-width: 52px;
+      min-height: 30px;
+      background: #f8fafc;
+      border-color: var(--border);
+      color: transparent;
     }
 
     button.small {
@@ -329,7 +344,7 @@
       backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       padding-bottom: env(safe-area-inset-bottom);
     }
 
@@ -337,8 +352,8 @@
       border: none;
       border-radius: 0;
       background: transparent;
-      padding: 10px 6px;
-      font-size: 14px;
+      padding: 10px 4px;
+      font-size: 13px;
       color: var(--muted);
     }
 
@@ -443,7 +458,16 @@
       </div>
     </section>
 
-    <!-- 分頁 2：記事本 -->
+    <!-- 分頁 2：已完成約會 -->
+    <section id="tab-completed" class="hidden">
+      <div class="card">
+        <h2>已完成約會</h2>
+        <p class="muted">已到提醒時間且完成確認的預約會顯示在這裡。</p>
+        <div id="completedEventList"></div>
+      </div>
+    </section>
+
+    <!-- 分頁 3：記事本 -->
     <section id="tab-memo" class="hidden">
       <div class="card">
         <h2>快速記事</h2>
@@ -477,7 +501,7 @@
       </div>
     </section>
 
-    <!-- 分頁 3：提醒與同步 -->
+    <!-- 分頁 4：提醒與同步 -->
     <section id="tab-settings" class="hidden">
       <div class="card">
         <h2>本機裝置身分設定</h2>
@@ -556,9 +580,10 @@
     </section>
   </main>
 
-  <!-- 底部三頁籤 -->
+  <!-- 底部四頁籤 -->
   <nav class="tab-bar">
     <button class="tab-btn active" data-tab="calendar" type="button">📅 行事曆</button>
+    <button class="tab-btn" data-tab="completed" type="button">✅ 已完成約會</button>
     <button class="tab-btn" data-tab="memo" type="button">📝 記事本</button>
     <button class="tab-btn" data-tab="settings" type="button">⚙️ 提醒與同步</button>
   </nav>
@@ -611,6 +636,21 @@
 
     function pad2(n) {
       return String(n).padStart(2, "0");
+    }
+
+    function isEventDue(ev) {
+      if (!ev || !ev.dateTime) return false;
+      const targetMs = new Date(ev.dateTime).getTime();
+      return !isNaN(targetMs) && Date.now() >= targetMs;
+    }
+
+    function hasAnyAck(ev) {
+      if (!ev || !ev.acks || typeof ev.acks !== "object") return false;
+      return Object.keys(ev.acks).length > 0;
+    }
+
+    function isEventCompleted(ev) {
+      return isEventDue(ev) && hasAnyAck(ev);
     }
 
     function loadLocalDismissedMap() {
@@ -874,9 +914,12 @@
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.tab;
-        ["calendar", "memo", "settings"].forEach((t) => {
+        ["calendar", "completed", "memo", "settings"].forEach((t) => {
           document.getElementById("tab-" + t).classList.toggle("hidden", t !== target);
         });
+        if (target === "calendar" || target === "completed") {
+          renderEvents();
+        }
         if (target === "settings") {
           renderDeviceSettingsUI();
           updatePushStatusUI();
@@ -1075,39 +1118,69 @@
       return `已確認（${acks.length}）：${parts.join("、")}`;
     }
 
-    function renderEvents() {
-      state = normalizeState(state);
-      const container = document.getElementById("eventList");
-      const sorted = [...state.events].sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
-      if (!sorted.length) {
-        container.innerHTML = `<p class="muted">目前還沒有預約提醒。</p>`;
-        return;
+    function buildEventCardHtml(ev, isCompletedCard) {
+      const ackSummary = formatAckSummaryText(ev);
+      const snoozeNote = ev.snoozedBy ? `<div class="item-meta">🔁 最近延後：${escapeHtml(ev.snoozedBy)}</div>` : "";
+      const due = isEventDue(ev);
+      const alreadyAcked = Boolean(ev.acks && ev.acks[deviceInfo.id]);
+
+      let ackBtnHtml = "";
+      if (!due) {
+        ackBtnHtml = `<button class="small" type="button" disabled>⏳ 尚未到時間</button>`;
+      } else if (alreadyAcked) {
+        ackBtnHtml = `<button class="small success-soft" type="button" onclick="window.ackEventById('${ev.id}')">✓ 本機已確認</button>`;
+      } else {
+        ackBtnHtml = `<button class="small success" type="button" onclick="window.ackEventById('${ev.id}')">✅ 確認收到</button>`;
       }
-      container.innerHTML = sorted.map((ev) => {
-        const ackSummary = formatAckSummaryText(ev);
-        const snoozeNote = ev.snoozedBy ? `<div class="item-meta">🔁 最近延後：${escapeHtml(ev.snoozedBy)}</div>` : "";
-        const alreadyAcked = Boolean(ev.acks && ev.acks[deviceInfo.id]);
-        const ackBtnClass = alreadyAcked ? "small success-soft" : "small success";
-        const ackBtnLabel = alreadyAcked ? "✓ 本機已確認" : "✅ 確認收到";
-        return `
-          <div class="item-row">
-            <div class="item-top">
-              <div>
-                <div class="item-title">${escapeHtml(ev.title)}</div>
-                <div class="item-meta">🕒 ${escapeHtml((ev.dateTime || "").replace("T", " ").replace(/-/g, "/"))}</div>
-                ${ev.note ? `<div class="item-meta">📝 ${escapeHtml(ev.note)}</div>` : ""}
-                ${snoozeNote}
-                <div class="ack-badge">${escapeHtml(ackSummary)}</div>
-              </div>
-            </div>
-            <div class="item-actions">
-              <button class="${ackBtnClass}" type="button" onclick="window.ackEventById('${ev.id}')">${ackBtnLabel}</button>
-              <button class="small" type="button" onclick="window.snoozeEventById('${ev.id}')">+5 分鐘再提醒</button>
-              <button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>
+
+      const deleteBtnHtml = isCompletedCard
+        ? `<button class="small blank-action" type="button" aria-label="" onclick="window.deleteEvent('${ev.id}')"></button>`
+        : `<button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>`;
+
+      return `
+        <div class="item-row">
+          <div class="item-top">
+            <div>
+              <div class="item-title">${escapeHtml(ev.title)}</div>
+              <div class="item-meta">🕒 ${escapeHtml((ev.dateTime || "").replace("T", " ").replace(/-/g, "/"))}</div>
+              ${ev.note ? `<div class="item-meta">📝 ${escapeHtml(ev.note)}</div>` : ""}
+              ${snoozeNote}
+              <div class="ack-badge">${escapeHtml(ackSummary)}</div>
             </div>
           </div>
-        `;
-      }).join("");
+          <div class="item-actions">
+            ${ackBtnHtml}
+            <button class="small" type="button" onclick="window.snoozeEventById('${ev.id}')">+5 分鐘再提醒</button>
+            ${deleteBtnHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderEvents() {
+      state = normalizeState(state);
+      const activeContainer = document.getElementById("eventList");
+      const completedContainer = document.getElementById("completedEventList");
+
+      const activeEvents = state.events
+        .filter((ev) => !isEventCompleted(ev))
+        .sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+
+      const completedEvents = state.events
+        .filter((ev) => isEventCompleted(ev))
+        .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+
+      if (activeContainer) {
+        activeContainer.innerHTML = activeEvents.length
+          ? activeEvents.map((ev) => buildEventCardHtml(ev, false)).join("")
+          : `<p class="muted">目前還沒有進行中的預約提醒。</p>`;
+      }
+
+      if (completedContainer) {
+        completedContainer.innerHTML = completedEvents.length
+          ? completedEvents.map((ev) => buildEventCardHtml(ev, true)).join("")
+          : `<p class="muted">目前還沒有已完成的約會。</p>`;
+      }
     }
 
     function renderMemos() {
@@ -1240,7 +1313,7 @@
       if (!eventId) return;
       state = normalizeState(state);
       const ev = state.events.find((x) => x.id === eventId);
-      if (!ev) return;
+      if (!ev || !isEventDue(ev)) return;
 
       if (!ev.acks || typeof ev.acks !== "object") {
         ev.acks = {};
@@ -1314,28 +1387,39 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
+        renderEvents();
         checkAndShowUnackedAlarm(false);
       }
     });
 
     window.addEventListener("focus", () => {
+      renderEvents();
       checkAndShowUnackedAlarm(false);
     });
 
     setInterval(() => {
       state = normalizeState(state);
       const now = Date.now();
+      let hasNewlyDueEvent = false;
+
       for (const ev of state.events) {
-        if (ev.reminded) continue;
         const target = new Date(ev.dateTime).getTime();
+        if (!isNaN(target) && now >= target) {
+          hasNewlyDueEvent = true;
+        }
+        if (ev.reminded) continue;
         if (!isNaN(target) && now >= target && now - target < 5 * 60 * 1000) {
           ev.reminded = true;
           saveLocalState();
           renderEvents();
           triggerAlarm(ev, true);
           syncDocToFirestore(ev);
-          break;
+          return;
         }
+      }
+
+      if (hasNewlyDueEvent) {
+        renderEvents();
       }
     }, 15000);
 
