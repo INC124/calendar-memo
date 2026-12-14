@@ -22,16 +22,12 @@
       --primary: #2563eb;
       --primary-weak: #eff6ff;
       --danger: #dc2626;
-      --success: #16a34a;
       --border: #e2e8f0;
       --picker-bg: #eef2ff;
       --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0;
@@ -57,17 +53,8 @@
       gap: 8px;
     }
 
-    header h1 {
-      margin: 0;
-      font-size: 19px;
-      font-weight: 700;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    header h1 { margin: 0; font-size: 19px; font-weight: 700; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
 
     button {
       font-family: inherit;
@@ -106,68 +93,17 @@
       touch-action: manipulation;
     }
 
-    button.primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    button.success { background: #16a34a; border-color: #16a34a; color: #fff; }
+    button.success-soft { background: #dcfce7; border-color: #86efac; color: #166534; }
+    button.archive-btn { background: #2563eb; border-color: #2563eb; color: #fff; }
+    button.danger { background: #fef2f2; border-color: #fecaca; color: var(--danger); }
+    button.blank-action { min-width: 52px; min-height: 30px; background: #f8fafc; color: transparent; }
+    button.small { padding: 6px 10px; font-size: 13px; }
+    button.alarm-on { background: #dcfce7; border-color: #86efac; color: #166534; }
+    button.alarm-off { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 
-    button.success {
-      background: #16a34a;
-      border-color: #16a34a;
-      color: #fff;
-    }
-
-    button.success-soft {
-      background: #dcfce7;
-      border-color: #86efac;
-      color: #166534;
-    }
-
-    button.archive-btn {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #ffffff;
-      pointer-events: auto;
-      opacity: 1;
-    }
-
-    button.danger {
-      background: #fef2f2;
-      border-color: #fecaca;
-      color: var(--danger);
-    }
-
-    button.blank-action {
-      min-width: 52px;
-      min-height: 30px;
-      background: #f8fafc;
-      border-color: var(--border);
-      color: transparent;
-    }
-
-    button.small {
-      padding: 6px 10px;
-      font-size: 13px;
-    }
-
-    button.alarm-on {
-      background: #dcfce7;
-      border-color: #86efac;
-      color: #166534;
-    }
-
-    button.alarm-off {
-      background: #fef2f2;
-      border-color: #fecaca;
-      color: #991b1b;
-    }
-
-    main {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 14px 16px;
-    }
+    main { max-width: 720px; margin: 0 auto; padding: 14px 16px; }
 
     .card {
       background: var(--card);
@@ -178,15 +114,8 @@
       box-shadow: var(--shadow);
     }
 
-    .card h2 {
-      margin: 0 0 10px;
-      font-size: 17px;
-    }
-
-    .muted {
-      color: var(--muted);
-      font-size: 14px;
-    }
+    .card h2 { margin: 0 0 10px; font-size: 17px; }
+    .muted { color: var(--muted); font-size: 14px; }
 
     .status-badge {
       display: inline-block;
@@ -198,10 +127,7 @@
       color: #334155;
     }
 
-    .status-badge.ok {
-      background: #dcfce7;
-      color: #166534;
-    }
+    .status-badge.ok { background: #dcfce7; color: #166534; }
 
     .ack-badge {
       display: inline-block;
@@ -215,17 +141,8 @@
       color: #166534;
     }
 
-    .form-group {
-      margin-bottom: 12px;
-      position: relative;
-    }
-
-    label {
-      display: block;
-      font-size: 14px;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
+    .form-group { margin-bottom: 12px; position: relative; }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
 
     input, select, textarea {
       width: 100%;
@@ -238,20 +155,9 @@
       color: var(--text);
     }
 
-    textarea {
-      min-height: 76px;
-      resize: vertical;
-    }
-
-    .dt-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .dt-row input {
-      flex: 1;
-    }
+    textarea { min-height: 76px; resize: vertical; }
+    .dt-row { display: flex; gap: 8px; align-items: center; }
+    .dt-row input { flex: 1; }
 
     .dt-picker-panel {
       margin-top: 8px;
@@ -279,16 +185,11 @@
       margin-bottom: 10px;
     }
 
-    .cal-dow {
-      font-size: 12px;
-      font-weight: 700;
-      color: #475569;
-      padding: 4px 0;
-    }
+    .cal-dow { font-size: 12px; font-weight: 700; color: #475569; padding: 4px 0; }
 
     .cal-day {
       border: 1px solid #dbeafe;
-      background: #ffffff;
+      background: #fff;
       color: #0f172a;
       border-radius: 8px;
       padding: 6px 0;
@@ -296,35 +197,21 @@
       font-weight: 600;
     }
 
-    .cal-day.muted-day {
-      background: #e2e8f0;
-      color: #94a3b8;
-      border-color: transparent;
-    }
-
-    .cal-day.selected {
-      background: var(--primary);
-      color: #ffffff;
-      border-color: var(--primary);
-    }
+    .cal-day.muted-day { background: #e2e8f0; color: #94a3b8; border-color: transparent; }
+    .cal-day.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
 
     .time-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: #ffffff;
+      background: #fff;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
       padding: 8px 10px;
       margin-bottom: 10px;
     }
 
-    .time-row select {
-      width: auto;
-      padding: 6px 8px;
-      font-size: 15px;
-      background: #f8fafc;
-    }
+    .time-row select { width: auto; padding: 6px 8px; font-size: 15px; background: #f8fafc; }
 
     .item-row {
       position: relative;
@@ -335,9 +222,7 @@
       background: #fff;
     }
 
-    .item-row.is-completed {
-      background: #f8fafc;
-    }
+    .item-row.is-completed { background: #f8fafc; }
 
     .completed-stamp {
       position: absolute;
@@ -356,31 +241,10 @@
       z-index: 2;
     }
 
-    .item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      padding-right: 68px;
-    }
-
-    .item-title {
-      font-weight: 700;
-      font-size: 16px;
-    }
-
-    .item-meta {
-      font-size: 13px;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-
-    .item-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-    }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding-right: 68px; }
+    .item-title { font-weight: 700; font-size: 16px; }
+    .item-meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
     .host-archive-bar {
       margin-top: 8px;
@@ -404,23 +268,9 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
 
-    .tab-btn {
-      border: none;
-      border-radius: 0;
-      background: transparent;
-      padding: 10px 4px;
-      font-size: 13px;
-      color: var(--muted);
-    }
-
-    .tab-btn.active {
-      color: var(--primary);
-      background: var(--primary-weak);
-    }
-
-    .hidden {
-      display: none !important;
-    }
+    .tab-btn { border: none; border-radius: 0; background: transparent; padding: 10px 4px; font-size: 13px; color: var(--muted); }
+    .tab-btn.active { color: var(--primary); background: var(--primary-weak); }
+    .hidden { display: none !important; }
 
     .alarm-overlay {
       position: fixed;
@@ -460,6 +310,7 @@
     <h1>行事曆記事簿</h1>
     <div class="header-actions">
       <button id="btnEnableSound" class="small alarm-off" type="button" aria-pressed="false">🔕 關閉</button>
+      <button id="btnManualSync" class="small" type="button" title="立即從雲端重抓最新資料">🔄</button>
       <span id="syncStatus" class="status-badge">本機模式</span>
     </div>
   </header>
@@ -467,7 +318,7 @@
   <main>
     <!-- 分頁 1：預約與行事曆 -->
     <section id="tab-calendar">
-      <div class="card">
+      <div id="clientCreateEventCard" class="card">
         <h2>新增預約提醒</h2>
         <form id="eventForm">
           <div class="form-group">
@@ -480,7 +331,6 @@
               <input id="evDateTime" type="text" placeholder="例如：2026/12/12 20:30" required />
               <button id="btnTogglePicker" class="small" type="button">📅 選時間</button>
             </div>
-
             <div id="dtPickerPanel" class="dt-picker-panel hidden">
               <div class="dt-picker-header">
                 <button id="btnPrevMonth" class="small" type="button">◀ 上月</button>
@@ -525,7 +375,7 @@
 
     <!-- 分頁 3：記事本 -->
     <section id="tab-memo" class="hidden">
-      <div class="card">
+      <div id="clientCreateMemoCard" class="card">
         <h2>快速記事</h2>
         <form id="memoForm">
           <div class="form-group">
@@ -561,7 +411,7 @@
     <section id="tab-settings" class="hidden">
       <div class="card">
         <h2>本機裝置身分設定</h2>
-        <p class="muted">設定為「電腦／主機」僅用於保存與歸檔完成紀錄（不跑鬧鐘響鈴與提醒彈窗）；手機與平板負責接收提醒與完成約會。</p>
+        <p class="muted">電腦／主機僅顯示客端紀錄與執行歸檔（不建預約、不建記事、不響鈴、不跳提醒）；手機／平板可建檔與接收提醒。</p>
         <div class="form-group">
           <label for="deviceNameInput">這台裝置的名稱（自行命名）</label>
           <input id="deviceNameInput" type="text" placeholder="例如：客廳平板、我的手機、書房主機" />
@@ -571,7 +421,7 @@
           <select id="deviceTypeSelect">
             <option value="phone">📱 手機（客端）</option>
             <option value="tablet">📲 平板（客端）</option>
-            <option value="desktop">💻 電腦／主機（純完成紀錄＋歸檔）</option>
+            <option value="desktop">💻 電腦／主機（純紀錄＋歸檔）</option>
           </select>
         </div>
         <div class="item-actions">
@@ -581,33 +431,23 @@
       </div>
 
       <div id="clientSoundCard" class="card">
-        <h2>網頁端響鈴音效</h2>
-        <p class="muted">
-          未選擇自訂音檔時，會播放內建鬧鐘連響旋律；也可挑選本機音效檔（MP3/WAV/M4A）作為專屬響鈴，並可試聽。
-        </p>
-        <div class="form-group">
-          <label for="customSoundFile">自訂響鈴音效檔（選填，建議小於 2MB）</label>
-          <input id="customSoundFile" type="file" accept="audio/*" />
-          <div id="customSoundInfo" class="muted" style="margin-top:6px;">目前使用：內建鬧鐘連響旋律</div>
-        </div>
+        <h2>網頁端鬧鐘響鈴</h2>
+        <p class="muted">客端到期提醒時，開啟音效開關可播放內建鬧鐘連響旋律與震動，也可試聽。</p>
         <div class="item-actions">
           <button id="btnTestSound" class="small primary" type="button">🔊 試聽響鈴</button>
-          <button id="btnClearCustomSound" type="button" class="small">還原內建旋律</button>
         </div>
       </div>
 
       <div id="clientPushCard" class="card">
         <h2>PWA 系統推播設定（iPhone 鎖屏通知）</h2>
-        <p class="muted">
-          請先將本頁「加入主畫面」並從主畫面圖示開啟，再填入 VAPID Public Key 並點擊下方按鈕啟用系統推播。
-        </p>
+        <p class="muted">請先將本頁「加入主畫面」並從主畫面圖示開啟，再填入 VAPID Public Key 啟用系統推播。</p>
         <div class="form-group">
           <label>Service Worker 狀態：<span id="swStatus" class="status-badge">檢查中...</span></label>
           <label style="margin-top:6px;">通知權限狀態：<span id="permStatus" class="status-badge">檢查中...</span></label>
         </div>
         <div class="form-group">
           <label for="vapidPublicKeyInput">VAPID Public Key</label>
-          <input id="vapidPublicKeyInput" type="text" placeholder="例如：BEl62iUYg...（貼上你的 VAPID Public Key）" />
+          <input id="vapidPublicKeyInput" type="text" placeholder="貼上 VAPID Public Key" />
         </div>
         <div class="form-group">
           <label for="pushColInput">推播訂閱儲存集合（Firestore Collection）</label>
@@ -619,7 +459,7 @@
 
       <div class="card">
         <h2>Firebase Firestore 雲端同步</h2>
-        <p class="muted">貼上你的 Firebase Web 設定 JSON，讓預約、完成紀錄與記事存入雲端資料庫。</p>
+        <p class="muted">貼上 Firebase Web 設定 JSON，讓預約、完成紀錄與記事同步至雲端資料庫。</p>
         <div class="form-group">
           <label for="colInput">資料集合名稱（Collection）</label>
           <input id="colInput" type="text" value="calendar_memo_items" />
@@ -674,59 +514,80 @@
     </div>
   </div>
 
-  <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
     const LOCAL_KEY = "calendar_memo_cache_v1";
+    const DELETED_IDS_KEY = "calendar_memo_deleted_ids_v1";
     const FB_CFG_KEY = "calendar_memo_fb_config_v1";
     const FB_COL_KEY = "calendar_memo_fb_col_v1";
     const VAPID_KEY_STORAGE = "calendar_memo_vapid_pub_v1";
     const PUSH_COL_STORAGE = "calendar_memo_push_col_v1";
-    const CUSTOM_SOUND_KEY = "calendar_memo_custom_sound_v1";
-    const CUSTOM_SOUND_NAME_KEY = "calendar_memo_custom_sound_name_v1";
     const DEVICE_INFO_KEY = "calendar_memo_device_info_v1";
     const AUTO_ARCHIVE_DATE_KEY = "calendar_memo_last_auto_archive_date_v1";
     const LONG_PRESS_MS = 600;
 
     let deviceInfo = loadOrCreateDeviceInfo();
+    let deletedIdsMap = loadDeletedIdsMap();
     let state = loadLocalState();
     let soundEnabled = false;
     let audioCtx = null;
-    let customAudioEl = null;
     let swRegistration = null;
     let db = null;
     let unsubscribeSnapshot = null;
     let activeAlarmId = null;
     let earlyModalEventId = null;
     let longPressTimer = null;
+    let isFetchingSnapshot = false;
 
     const nowInit = new Date();
     let pickerViewYear = nowInit.getFullYear();
     let pickerViewMonth = nowInit.getMonth();
     let pickerSelectedDate = new Date(nowInit.getFullYear(), nowInit.getMonth(), nowInit.getDate());
 
-    function pad2(n) {
-      return String(n).padStart(2, "0");
-    }
-
-    function isHostDevice() {
-      return deviceInfo && deviceInfo.type === "desktop";
-    }
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const isHostDevice = () => Boolean(deviceInfo && deviceInfo.type === "desktop");
+    const isEventFinished = (ev) => Boolean(ev && ev.completed === true);
+    const isEventArchived = (ev) => Boolean(ev && ev.archived === true);
 
     function isEventDue(ev) {
       if (!ev || !ev.dateTime) return false;
-      const targetMs = new Date(ev.dateTime).getTime();
-      return !isNaN(targetMs) && Date.now() >= targetMs;
+      const t = new Date(ev.dateTime).getTime();
+      return !isNaN(t) && Date.now() >= t;
     }
 
-    function isEventFinished(ev) {
-      return Boolean(ev && ev.completed === true);
+    function isItemDeleted(itemOrId) {
+      if (!itemOrId) return true;
+      if (typeof itemOrId === "object") {
+        if (itemOrId.deleted === true) return true;
+        const id = String(itemOrId.id || "");
+        return Boolean(id && deletedIdsMap[id]);
+      }
+      return Boolean(deletedIdsMap[String(itemOrId)]);
     }
 
-    function isEventArchived(ev) {
-      return Boolean(ev && ev.archived === true);
+    function loadDeletedIdsMap() {
+      try {
+        const raw = localStorage.getItem(DELETED_IDS_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return {};
+        const now = Date.now();
+        const cleaned = {};
+        for (const [k, ts] of Object.entries(parsed)) {
+          if (now - Number(ts || 0) < 30 * 24 * 60 * 60 * 1000) cleaned[k] = Number(ts || now);
+        }
+        return cleaned;
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function rememberDeletedId(id) {
+      if (!id) return;
+      deletedIdsMap[String(id)] = Date.now();
+      try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(deletedIdsMap)); } catch (e) {}
     }
 
     function detectDefaultDeviceType() {
@@ -737,17 +598,8 @@
       return "desktop";
     }
 
-    function getDeviceTypeLabel(type) {
-      if (type === "phone") return "手機";
-      if (type === "tablet") return "平板";
-      return "電腦／主機";
-    }
-
-    function getDeviceTypeIcon(type) {
-      if (type === "phone") return "📱";
-      if (type === "tablet") return "📲";
-      return "💻";
-    }
+    const getDeviceTypeLabel = (type) => (type === "phone" ? "手機" : type === "tablet" ? "平板" : "電腦／主機");
+    const getDeviceTypeIcon = (type) => (type === "phone" ? "📱" : type === "tablet" ? "📲" : "💻");
 
     function loadOrCreateDeviceInfo() {
       try {
@@ -763,79 +615,64 @@
           }
         }
       } catch (e) {}
-
-      const detectedType = detectDefaultDeviceType();
       const created = {
         id: "dev_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36),
         name: "",
-        type: detectedType
+        type: detectDefaultDeviceType()
       };
-      try {
-        localStorage.setItem(DEVICE_INFO_KEY, JSON.stringify(created));
-      } catch (e) {}
+      try { localStorage.setItem(DEVICE_INFO_KEY, JSON.stringify(created)); } catch (e) {}
       return created;
     }
 
-    function saveDeviceInfoToStorage() {
-      try {
-        localStorage.setItem(DEVICE_INFO_KEY, JSON.stringify(deviceInfo));
-      } catch (e) {}
+    const getDisplayDeviceName = () => (deviceInfo.name || "").trim() || `未命名${getDeviceTypeLabel(deviceInfo.type)}`;
+
+    function stopAlarmSound() {
+      soundEnabled = false;
+      updateSoundButtonUI();
     }
 
-    function getDisplayDeviceName() {
-      const custom = (deviceInfo.name || "").trim();
-      if (custom) return custom;
-      return `未命名${getDeviceTypeLabel(deviceInfo.type)}`;
+    function closeAlarmModal() {
+      activeAlarmId = null;
+      const overlay = document.getElementById("alarmOverlay");
+      if (overlay) overlay.classList.add("hidden");
     }
 
     function applyHostModeVisibility() {
       const host = isHostDevice();
-      const soundBtn = document.getElementById("btnEnableSound");
-      const soundCard = document.getElementById("clientSoundCard");
-      const pushCard = document.getElementById("clientPushCard");
+      document.getElementById("clientCreateEventCard").classList.toggle("hidden", host);
+      document.getElementById("clientCreateMemoCard").classList.toggle("hidden", host);
+      document.getElementById("btnEnableSound").classList.toggle("hidden", host);
+      document.getElementById("clientSoundCard").classList.toggle("hidden", host);
+      document.getElementById("clientPushCard").classList.toggle("hidden", host);
 
       if (host) {
-        soundEnabled = false;
         stopAlarmSound();
-        activeAlarmId = null;
-        const overlay = document.getElementById("alarmOverlay");
-        if (overlay) overlay.classList.add("hidden");
+        closeAlarmModal();
+        document.getElementById("dtPickerPanel").classList.add("hidden");
       }
-
-      if (soundBtn) soundBtn.classList.toggle("hidden", host);
-      if (soundCard) soundCard.classList.toggle("hidden", host);
-      if (pushCard) pushCard.classList.toggle("hidden", host);
       updateSoundButtonUI();
     }
 
     function renderDeviceSettingsUI() {
-      const nameInput = document.getElementById("deviceNameInput");
-      const typeSelect = document.getElementById("deviceTypeSelect");
-      const summaryEl = document.getElementById("deviceInfoSummary");
-      if (nameInput) nameInput.value = deviceInfo.name || "";
-      if (typeSelect) typeSelect.value = deviceInfo.type || "phone";
-      if (summaryEl) {
-        const roleText = isHostDevice()
-          ? "主機純紀錄模式（不響鈴、不跳提醒；可手動歸檔＋每日 23:30 自動歸檔＋保存紀錄）"
-          : "客端提醒模式（可收提醒、按完成與同步）";
-        summaryEl.textContent =
-          `目前裝置：${getDeviceTypeIcon(deviceInfo.type)} ${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}｜${roleText}）`;
-      }
+      document.getElementById("deviceNameInput").value = deviceInfo.name || "";
+      document.getElementById("deviceTypeSelect").value = deviceInfo.type || "phone";
+      const roleText = isHostDevice()
+        ? "主機純紀錄模式（僅檢視客端紀錄與歸檔，不建檔、不響鈴、不跳提醒）"
+        : "客端模式（可建預約與記事、收提醒、按完成與同步）";
+      document.getElementById("deviceInfoSummary").textContent =
+        `目前裝置：${getDeviceTypeIcon(deviceInfo.type)} ${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}｜${roleText}）`;
     }
 
     document.getElementById("btnSaveDeviceInfo").addEventListener("click", () => {
-      const nameVal = (document.getElementById("deviceNameInput").value || "").trim();
+      deviceInfo.name = (document.getElementById("deviceNameInput").value || "").trim();
       const typeVal = document.getElementById("deviceTypeSelect").value;
-      deviceInfo.name = nameVal;
       deviceInfo.type = ["phone", "tablet", "desktop"].includes(typeVal) ? typeVal : "phone";
-      saveDeviceInfoToStorage();
+      try { localStorage.setItem(DEVICE_INFO_KEY, JSON.stringify(deviceInfo)); } catch (e) {}
       applyHostModeVisibility();
       renderDeviceSettingsUI();
       renderEvents();
       refreshActiveAlarmOverlay();
-      if (!isHostDevice()) {
-        registerServiceWorkerIfAvailable();
-      }
+      if (!isHostDevice()) registerServiceWorkerIfAvailable();
       alert("已儲存這台裝置的名稱與類型。");
     });
 
@@ -853,22 +690,16 @@
       const grid = document.getElementById("calGrid");
       const dows = ["日", "一", "二", "三", "四", "五", "六"];
       let html = dows.map((d) => `<div class="cal-dow">${d}</div>`).join("");
-
       const firstDay = new Date(pickerViewYear, pickerViewMonth, 1).getDay();
       const daysInMonth = new Date(pickerViewYear, pickerViewMonth + 1, 0).getDate();
 
-      for (let i = 0; i < firstDay; i++) {
-        html += `<button type="button" class="cal-day muted-day" disabled></button>`;
-      }
-
+      for (let i = 0; i < firstDay; i++) html += `<button type="button" class="cal-day muted-day" disabled></button>`;
       for (let day = 1; day <= daysInMonth; day++) {
-        const isSelected =
-          pickerSelectedDate.getFullYear() === pickerViewYear &&
+        const sel = pickerSelectedDate.getFullYear() === pickerViewYear &&
           pickerSelectedDate.getMonth() === pickerViewMonth &&
           pickerSelectedDate.getDate() === day;
-        html += `<button type="button" class="cal-day ${isSelected ? "selected" : ""}" onclick="window.selectPickerDay(${day})">${day}</button>`;
+        html += `<button type="button" class="cal-day ${sel ? "selected" : ""}" onclick="window.selectPickerDay(${day})">${day}</button>`;
       }
-
       grid.innerHTML = html;
     }
 
@@ -877,39 +708,22 @@
       renderCalendarGrid();
     };
 
-    function applyPickerToInput() {
-      const h = document.getElementById("pickerHour").value;
-      const m = document.getElementById("pickerMinute").value;
-      const y = pickerSelectedDate.getFullYear();
-      const mo = pad2(pickerSelectedDate.getMonth() + 1);
-      const d = pad2(pickerSelectedDate.getDate());
-      document.getElementById("evDateTime").value = `${y}/${mo}/${d} ${h}:${m}`;
-      document.getElementById("dtPickerPanel").classList.add("hidden");
-    }
-
     document.getElementById("btnTogglePicker").addEventListener("click", () => {
+      if (isHostDevice()) return;
       const panel = document.getElementById("dtPickerPanel");
       panel.classList.toggle("hidden");
-      if (!panel.classList.contains("hidden")) {
-        renderCalendarGrid();
-      }
+      if (!panel.classList.contains("hidden")) renderCalendarGrid();
     });
 
     document.getElementById("btnPrevMonth").addEventListener("click", () => {
-      pickerViewMonth -= 1;
-      if (pickerViewMonth < 0) {
-        pickerViewMonth = 11;
-        pickerViewYear -= 1;
-      }
+      pickerViewMonth = pickerViewMonth === 0 ? 11 : pickerViewMonth - 1;
+      if (pickerViewMonth === 11) pickerViewYear -= 1;
       renderCalendarGrid();
     });
 
     document.getElementById("btnNextMonth").addEventListener("click", () => {
-      pickerViewMonth += 1;
-      if (pickerViewMonth > 11) {
-        pickerViewMonth = 0;
-        pickerViewYear += 1;
-      }
+      pickerViewMonth = pickerViewMonth === 11 ? 0 : pickerViewMonth + 1;
+      if (pickerViewMonth === 0) pickerViewYear += 1;
       renderCalendarGrid();
     });
 
@@ -923,29 +737,37 @@
       renderCalendarGrid();
     });
 
-    document.getElementById("btnConfirmPicker").addEventListener("click", applyPickerToInput);
+    document.getElementById("btnConfirmPicker").addEventListener("click", () => {
+      const h = document.getElementById("pickerHour").value;
+      const m = document.getElementById("pickerMinute").value;
+      document.getElementById("evDateTime").value =
+        `${pickerSelectedDate.getFullYear()}/${pad2(pickerSelectedDate.getMonth() + 1)}/${pad2(pickerSelectedDate.getDate())} ${h}:${m}`;
+      document.getElementById("dtPickerPanel").classList.add("hidden");
+    });
 
     function normalizeEventItem(ev) {
-      const rawAcks = ev && typeof ev.acks === "object" && ev.acks !== null ? ev.acks : {};
       const completed = Boolean(ev && ev.completed === true);
       return {
         ...ev,
         type: "event",
+        deleted: Boolean(ev && ev.deleted === true),
         reminded: completed ? true : Boolean(ev && ev.reminded),
         completed,
         completedBy: ev && ev.completedBy ? String(ev.completedBy) : "",
         archived: Boolean(ev && ev.archived === true),
         archivedBy: ev && ev.archivedBy ? String(ev.archivedBy) : "",
-        acks: rawAcks,
+        acks: ev && typeof ev.acks === "object" && ev.acks !== null ? ev.acks : {},
         snoozedBy: ev && ev.snoozedBy ? String(ev.snoozedBy) : ""
       };
     }
 
     function normalizeState(rawObj) {
-      const rawEvents = Array.isArray(rawObj && rawObj.events) ? rawObj.events : [];
       return {
-        events: rawEvents.map(normalizeEventItem),
-        memos: Array.isArray(rawObj && rawObj.memos) ? rawObj.memos : []
+        events: (Array.isArray(rawObj && rawObj.events) ? rawObj.events : [])
+          .filter((ev) => !isItemDeleted(ev))
+          .map(normalizeEventItem),
+        memos: (Array.isArray(rawObj && rawObj.memos) ? rawObj.memos : [])
+          .filter((m) => !isItemDeleted(m))
       };
     }
 
@@ -959,17 +781,13 @@
 
     function saveLocalState() {
       state = normalizeState(state);
-      try {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
-      } catch (e) {}
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
     }
 
     function normalizeDateTimeInput(inputStr) {
       const s = String(inputStr || "").trim().replace(/\//g, "-");
       const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[T\s]+(\d{1,2}):(\d{1,2})$/);
-      if (m) {
-        return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}T${pad2(m[4])}:${pad2(m[5])}`;
-      }
+      if (m) return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}T${pad2(m[4])}:${pad2(m[5])}`;
       const d = new Date(s);
       if (!isNaN(d.getTime())) {
         return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -977,13 +795,11 @@
       return s;
     }
 
-    function formatLocalDateTime(dateObj) {
-      return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}T${pad2(dateObj.getHours())}:${pad2(dateObj.getMinutes())}`;
-    }
+    const formatLocalDateTime = (d) =>
+      `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 
-    function getTodayDateKey(dateObj = new Date()) {
-      return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
-    }
+    const getTodayDateKey = (d = new Date()) =>
+      `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -993,94 +809,36 @@
         ["calendar", "completed", "memo", "settings"].forEach((t) => {
           document.getElementById("tab-" + t).classList.toggle("hidden", t !== target);
         });
-        if (target === "calendar" || target === "completed") {
-          renderEvents();
-        }
+        applyHostModeVisibility();
+        if (target === "calendar" || target === "completed" || target === "memo") fetchLatestFromFirestore(false);
+        if (target === "calendar" || target === "completed") renderEvents();
         if (target === "settings") {
-          applyHostModeVisibility();
           renderDeviceSettingsUI();
           if (!isHostDevice()) updatePushStatusUI();
         }
       });
     });
 
-    function updateSoundButtonUI() {
-      const btn = document.getElementById("btnEnableSound");
-      if (!btn) return;
-      if (isHostDevice()) {
-        soundEnabled = false;
-        btn.setAttribute("aria-pressed", "false");
-        return;
-      }
-      btn.setAttribute("aria-pressed", String(soundEnabled));
-      if (soundEnabled) {
-        btn.textContent = "🕰️ 啟動";
-        btn.classList.remove("alarm-off");
-        btn.classList.add("alarm-on");
-      } else {
-        btn.textContent = "🔕 關閉";
-        btn.classList.remove("alarm-on");
-        btn.classList.add("alarm-off");
-      }
-    }
-
-    function ensureAudioContext() {
-      if (isHostDevice()) return;
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (AudioContextClass) {
-        if (!audioCtx) audioCtx = new AudioContextClass();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-      }
-    }
-
-    document.getElementById("btnEnableSound").addEventListener("click", () => {
-      if (isHostDevice()) return;
-      soundEnabled = !soundEnabled;
-      if (soundEnabled) {
-        ensureAudioContext();
-        playAlarmSound(true);
-        triggerStrongVibration();
-      } else {
-        stopAlarmSound();
-      }
-      updateSoundButtonUI();
+    document.getElementById("btnManualSync").addEventListener("click", async () => {
+      if (!db) { alert("目前為本機模式，請先在「提醒與同步」連線 Firestore。"); return; }
+      await fetchLatestFromFirestore(true);
     });
 
-    function triggerStrongVibration() {
-      if (isHostDevice()) return;
-      if (navigator.vibrate) {
-        navigator.vibrate([400, 180, 400, 180, 600, 200, 400]);
-      }
-    }
-
-    function stopAlarmSound() {
-      if (customAudioEl) {
-        customAudioEl.pause();
-        customAudioEl.currentTime = 0;
-      }
-    }
-
-    function playAlarmSound(forcePlay = false) {
-      if (isHostDevice()) return;
-      if (!forcePlay && !soundEnabled) return;
-
-      const customDataUrl = localStorage.getItem(CUSTOM_SOUND_KEY);
-      if (customDataUrl) {
-        try {
-          if (!customAudioEl) customAudioEl = new Audio();
-          customAudioEl.src = customDataUrl;
-          customAudioEl.currentTime = 0;
-          customAudioEl.play().catch(() => playMelodyChime());
-          return;
-        } catch (e) {}
-      }
-      playMelodyChime();
+    function updateSoundButtonUI() {
+      const btn = document.getElementById("btnEnableSound");
+      if (!btn || isHostDevice()) return;
+      btn.setAttribute("aria-pressed", String(soundEnabled));
+      btn.textContent = soundEnabled ? "🕰️ 啟動" : "🔕 關閉";
+      btn.classList.toggle("alarm-on", soundEnabled);
+      btn.classList.toggle("alarm-off", !soundEnabled);
     }
 
     function playMelodyChime() {
       if (isHostDevice()) return;
-      ensureAudioContext();
-      if (!audioCtx) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === "suspended") audioCtx.resume();
 
       const notes = [
         { freq: 880, delay: 0.0, dur: 0.16 },
@@ -1090,197 +848,86 @@
         { freq: 880, delay: 1.04, dur: 0.16 },
         { freq: 1318.51, delay: 1.22, dur: 0.32 }
       ];
-
       const baseTime = audioCtx.currentTime;
       for (const n of notes) {
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = "triangle";
         osc.frequency.setValueAtTime(n.freq, baseTime + n.delay);
-
         gain.gain.setValueAtTime(0.001, baseTime + n.delay);
         gain.gain.exponentialRampToValueAtTime(0.32, baseTime + n.delay + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, baseTime + n.delay + n.dur);
-
         osc.connect(gain);
         gain.connect(audioCtx.destination);
         osc.start(baseTime + n.delay);
         osc.stop(baseTime + n.delay + n.dur + 0.02);
       }
+      if (navigator.vibrate) navigator.vibrate([400, 180, 400, 180, 600]);
     }
 
-    function updateCustomSoundInfo() {
-      const infoEl = document.getElementById("customSoundInfo");
-      if (!infoEl) return;
-      const savedName = localStorage.getItem(CUSTOM_SOUND_NAME_KEY);
-      infoEl.textContent = savedName ? `目前使用自訂音檔：${savedName}` : "目前使用：內建鬧鐘連響旋律";
-    }
-
-    document.getElementById("customSoundFile").addEventListener("change", (e) => {
+    document.getElementById("btnEnableSound").addEventListener("click", () => {
       if (isHostDevice()) return;
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      if (file.size > 2.2 * 1024 * 1024) {
-        alert("音效檔建議小於 2MB，避免本機儲存空間不足。");
-        e.target.value = "";
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          localStorage.setItem(CUSTOM_SOUND_KEY, String(reader.result || ""));
-          localStorage.setItem(CUSTOM_SOUND_NAME_KEY, file.name);
-          updateCustomSoundInfo();
-          playAlarmSound(true);
-        } catch (err) {
-          alert("儲存自訂音效失敗，可能已達瀏覽器容量上限。");
-        }
-      };
-      reader.readAsDataURL(file);
+      soundEnabled = !soundEnabled;
+      updateSoundButtonUI();
+      if (soundEnabled) playMelodyChime();
     });
 
     document.getElementById("btnTestSound").addEventListener("click", () => {
-      if (isHostDevice()) return;
-      ensureAudioContext();
-      playAlarmSound(true);
-      triggerStrongVibration();
+      if (!isHostDevice()) playMelodyChime();
     });
-
-    document.getElementById("btnClearCustomSound").addEventListener("click", () => {
-      if (isHostDevice()) return;
-      localStorage.removeItem(CUSTOM_SOUND_KEY);
-      localStorage.removeItem(CUSTOM_SOUND_NAME_KEY);
-      document.getElementById("customSoundFile").value = "";
-      stopAlarmSound();
-      updateCustomSoundInfo();
-      playMelodyChime();
-    });
-
-    function downloadICS(ev) {
-      if (isHostDevice()) return;
-      const dt = new Date(ev.dateTime);
-      if (isNaN(dt.getTime())) return;
-      const fmtLocal = (d) =>
-        `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}T${pad2(d.getHours())}${pad2(d.getMinutes())}00`;
-      const endDt = new Date(dt.getTime() + 30 * 60 * 1000);
-
-      const icsContent = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//CalendarMemo//iPhone//ZH",
-        "BEGIN:VEVENT",
-        `UID:${ev.id}@calendar-memo`,
-        `DTSTAMP:${fmtLocal(new Date())}`,
-        `DTSTART:${fmtLocal(dt)}`,
-        `DTEND:${fmtLocal(endDt)}`,
-        `SUMMARY:${(ev.title || "預約提醒").replace(/\n/g, " ")}`,
-        `DESCRIPTION:${(ev.note || "").replace(/\n/g, " ")}`,
-        "BEGIN:VALARM",
-        "TRIGGER:-PT5M",
-        "ACTION:DISPLAY",
-        "DESCRIPTION:預約提醒",
-        "END:VALARM",
-        "END:VEVENT",
-        "END:VCALENDAR"
-      ].join("\r\n");
-
-      const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${ev.title || "reminder"}.ics`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
 
     function formatAckSummaryText(ev) {
       const acks = ev && ev.acks && typeof ev.acks === "object" ? Object.values(ev.acks) : [];
       if (!acks.length) return "尚未有裝置確認此提醒。";
       const parts = acks.map((a) => {
-        const icon = getDeviceTypeIcon(a.type);
-        const typeText = getDeviceTypeLabel(a.type);
-        const label = a.label || "未命名裝置";
-        const timeText = a.ackedAt ? a.ackedAt.slice(11, 16) : "";
-        return `${icon} ${label}（${typeText}${timeText ? "・" + timeText : ""}）`;
+        const t = a.ackedAt ? "・" + a.ackedAt.slice(11, 16) : "";
+        return `${getDeviceTypeIcon(a.type)} ${a.label || "未命名裝置"}（${getDeviceTypeLabel(a.type)}${t}）`;
       });
       return `已確認（${acks.length}）：${parts.join("、")}`;
     }
 
     function clearLongPressTimer() {
-      if (longPressTimer) {
-        clearTimeout(longPressTimer);
-        longPressTimer = null;
-      }
+      if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
     }
 
-    function handleNotDuePressStart(eventId, e) {
-      if (!eventId) return;
-      state = normalizeState(state);
-      const ev = state.events.find((x) => String(x.id) === String(eventId));
+    window.handleNotDuePressStart = (eventId, e) => {
+      if (!eventId || (e && e.button !== undefined && e.button !== 0)) return;
+      const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
       if (!ev || isEventFinished(ev)) return;
-      if (e && e.button !== undefined && e.button !== 0) return;
       clearLongPressTimer();
       longPressTimer = setTimeout(() => {
         longPressTimer = null;
-        openEarlyActionModal(eventId);
+        earlyModalEventId = String(ev.id);
+        document.getElementById("earlyActionTitle").textContent = ev.title || "預約提醒";
+        document.getElementById("earlyActionTime").textContent =
+          "預約時間：" + (ev.dateTime || "").replace("T", " ").replace(/-/g, "/");
+        document.getElementById("earlyActionModal").classList.remove("hidden");
       }, LONG_PRESS_MS);
-    }
+    };
 
-    function handleNotDuePressEnd() {
-      clearLongPressTimer();
-    }
-
-    function handleNotDueContextMenu(e) {
-      if (e) e.preventDefault();
-    }
-
-    window.handleNotDuePressStart = handleNotDuePressStart;
-    window.handleNotDuePressEnd = handleNotDuePressEnd;
-    window.handleNotDueContextMenu = handleNotDueContextMenu;
-
-    function openEarlyActionModal(eventId) {
-      state = normalizeState(state);
-      const ev = state.events.find((x) => String(x.id) === String(eventId));
-      if (!ev || isEventFinished(ev)) return;
-      earlyModalEventId = String(ev.id);
-      document.getElementById("earlyActionTitle").textContent = ev.title || "預約提醒";
-      document.getElementById("earlyActionTime").textContent =
-        "預約時間：" + (ev.dateTime || "").replace("T", " ").replace(/-/g, "/");
-      document.getElementById("earlyActionModal").classList.remove("hidden");
-    }
+    window.handleNotDuePressEnd = clearLongPressTimer;
+    window.handleNotDueContextMenu = (e) => { if (e) e.preventDefault(); };
 
     function closeEarlyActionModal() {
       earlyModalEventId = null;
-      const modal = document.getElementById("earlyActionModal");
-      if (modal) modal.classList.add("hidden");
+      document.getElementById("earlyActionModal").classList.add("hidden");
     }
 
-    document.getElementById("btnCloseEarlyModal").addEventListener("click", (e) => {
-      e.preventDefault();
-      closeEarlyActionModal();
-    });
-
+    document.getElementById("btnCloseEarlyModal").addEventListener("click", (e) => { e.preventDefault(); closeEarlyActionModal(); });
     document.getElementById("btnEarlyComplete").addEventListener("click", (e) => {
       e.preventDefault();
       const targetId = earlyModalEventId;
       closeEarlyActionModal();
-      if (!targetId) return;
-      runCompleteEvent(targetId, true);
+      if (targetId) runCompleteEvent(targetId, true);
     });
-
     document.getElementById("btnEarlyDelete").addEventListener("click", (e) => {
       e.preventDefault();
       const targetId = earlyModalEventId;
       closeEarlyActionModal();
-      if (!targetId) return;
-      window.deleteEvent(targetId);
+      if (targetId) window.deleteEvent(targetId);
     });
 
     function buildEventCardHtml(ev, isArchivedTab) {
-      const ackSummary = formatAckSummaryText(ev);
-      const snoozeNote = ev.snoozedBy ? `<div class="item-meta">🔁 最近延後：${escapeHtml(ev.snoozedBy)}</div>` : "";
       const finished = isEventFinished(ev);
       const due = isEventDue(ev);
       const alreadyAcked = Boolean(ev.acks && ev.acks[deviceInfo.id]);
@@ -1288,47 +935,24 @@
       const disAttr = finished ? "disabled" : "";
       const lockCls = finished ? "locked-gray" : "";
 
-      const stampHtml = finished ? `<div class="completed-stamp">完成</div>` : "";
-
-      const completedByNoteHtml = ev.completedBy
-        ? `<div class="item-meta">✔️ 完成記錄：${escapeHtml(ev.completedBy)}</div>`
-        : "";
-
-      const archiveNoteHtml = ev.archivedBy
-        ? `<div class="item-meta">📦 歸檔來源：${escapeHtml(ev.archivedBy)}</div>`
-        : "";
-
       let ackBtnHtml = "";
       if (!due) {
-        ackBtnHtml = `
-          <button
-            class="small not-due-btn ${lockCls}"
-            type="button"
-            ${disAttr}
-            onpointerdown="${finished ? "" : `window.handleNotDuePressStart('${ev.id}', event)`}"
-            onpointerup="window.handleNotDuePressEnd()"
-            onpointerleave="window.handleNotDuePressEnd()"
-            onpointercancel="window.handleNotDuePressEnd()"
-            oncontextmenu="window.handleNotDueContextMenu(event)"
-          >⏳ 尚未到時間</button>
-        `;
+        ackBtnHtml = `<button class="small not-due-btn ${lockCls}" type="button" ${disAttr} onpointerdown="${finished ? "" : `window.handleNotDuePressStart('${ev.id}', event)`}" onpointerup="window.handleNotDuePressEnd()" onpointerleave="window.handleNotDuePressEnd()" onpointercancel="window.handleNotDuePressEnd()" oncontextmenu="window.handleNotDueContextMenu(event)">⏳ 尚未到時間</button>`;
       } else if (alreadyAcked) {
         ackBtnHtml = `<button class="small success-soft ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.ackEventById('${ev.id}')`}">✓ 本機已確認</button>`;
       } else {
         ackBtnHtml = `<button class="small success ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.ackEventById('${ev.id}')`}">✅ 確認收到</button>`;
       }
 
-      let dueCompleteBtnHtml = "";
-      if (due) {
-        dueCompleteBtnHtml = `<button class="small primary ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.completeEventById('${ev.id}')`}">⏰ 時間到了</button>`;
-      }
+      const dueCompleteBtnHtml = due
+        ? `<button class="small primary ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.completeEventById('${ev.id}')`}">⏰ 時間到了</button>`
+        : "";
 
-      let tailActionHtml = "";
-      if (isArchivedTab) {
-        tailActionHtml = `<button class="small blank-action" type="button" aria-label="" onclick="window.deleteEvent('${ev.id}')"></button>`;
-      } else if (host) {
-        tailActionHtml = `<button class="small danger ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.deleteEvent('${ev.id}')`}">刪除</button>`;
-      }
+      const tailActionHtml = isArchivedTab
+        ? `<button class="small blank-action" type="button" aria-label="" onclick="window.deleteEvent('${ev.id}')"></button>`
+        : host
+          ? `<button class="small danger ${lockCls}" type="button" ${disAttr} onclick="${finished ? "" : `window.deleteEvent('${ev.id}')`}">刪除</button>`
+          : "";
 
       const hostArchiveBarHtml = (host && finished && !isArchivedTab)
         ? `<div class="host-archive-bar"><button class="small archive-btn" type="button" onclick="window.archiveEventById('${ev.id}')">📦 歸檔</button></div>`
@@ -1336,16 +960,16 @@
 
       return `
         <div class="item-row ${finished ? "is-completed" : ""}">
-          ${stampHtml}
+          ${finished ? `<div class="completed-stamp">完成</div>` : ""}
           <div class="item-top">
             <div>
               <div class="item-title">${escapeHtml(ev.title)}</div>
               <div class="item-meta">🕒 ${escapeHtml((ev.dateTime || "").replace("T", " ").replace(/-/g, "/"))}</div>
               ${ev.note ? `<div class="item-meta">📝 ${escapeHtml(ev.note)}</div>` : ""}
-              ${completedByNoteHtml}
-              ${snoozeNote}
-              ${archiveNoteHtml}
-              <div class="ack-badge">${escapeHtml(ackSummary)}</div>
+              ${ev.completedBy ? `<div class="item-meta">✔️ 完成記錄：${escapeHtml(ev.completedBy)}</div>` : ""}
+              ${ev.snoozedBy ? `<div class="item-meta">🔁 最近延後：${escapeHtml(ev.snoozedBy)}</div>` : ""}
+              ${ev.archivedBy ? `<div class="item-meta">📦 歸檔來源：${escapeHtml(ev.archivedBy)}</div>` : ""}
+              <div class="ack-badge">${escapeHtml(formatAckSummaryText(ev))}</div>
             </div>
           </div>
           <div class="item-actions">
@@ -1361,109 +985,72 @@
 
     function renderEvents() {
       state = normalizeState(state);
-      const activeContainer = document.getElementById("eventList");
-      const completedContainer = document.getElementById("completedEventList");
-
-      const activeEvents = state.events
-        .filter((ev) => !isEventArchived(ev))
-        .sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
-
-      const archivedEvents = state.events
-        .filter((ev) => isEventArchived(ev))
-        .sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
-
-      if (activeContainer) {
-        activeContainer.innerHTML = activeEvents.length
-          ? activeEvents.map((ev) => buildEventCardHtml(ev, false)).join("")
-          : `<p class="muted">目前還沒有進行中的預約提醒。</p>`;
-      }
-
-      if (completedContainer) {
-        completedContainer.innerHTML = archivedEvents.length
-          ? archivedEvents.map((ev) => buildEventCardHtml(ev, true)).join("")
-          : `<p class="muted">目前還沒有已歸檔的完成約會。</p>`;
-      }
+      const active = state.events.filter((ev) => !isEventArchived(ev)).sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+      const archived = state.events.filter((ev) => isEventArchived(ev)).sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+      document.getElementById("eventList").innerHTML = active.length
+        ? active.map((ev) => buildEventCardHtml(ev, false)).join("")
+        : `<p class="muted">目前還沒有進行中的預約提醒。</p>`;
+      document.getElementById("completedEventList").innerHTML = archived.length
+        ? archived.map((ev) => buildEventCardHtml(ev, true)).join("")
+        : `<p class="muted">目前還沒有已歸檔的完成約會。</p>`;
     }
 
     function renderMemos() {
       state = normalizeState(state);
       const kw = (document.getElementById("memoSearch").value || "").trim().toLowerCase();
-      const container = document.getElementById("memoList");
       const filtered = state.memos.filter((m) =>
         !kw ||
         (m.title || "").toLowerCase().includes(kw) ||
         (m.content || "").toLowerCase().includes(kw) ||
         (m.category || "").toLowerCase().includes(kw)
       );
-      if (!filtered.length) {
-        container.innerHTML = `<p class="muted">沒有符合的記事。</p>`;
-        return;
-      }
-      container.innerHTML = filtered.map((m) => `
-        <div class="item-row">
-          <div class="item-title">[${escapeHtml(m.category || "一般")}] ${escapeHtml(m.title)}</div>
-          ${m.content ? `<div class="item-meta">${escapeHtml(m.content)}</div>` : ""}
-          <div class="item-actions">
-            <button class="small danger" type="button" onclick="window.deleteMemo('${m.id}')">刪除</button>
+      document.getElementById("memoList").innerHTML = filtered.length
+        ? filtered.map((m) => `
+          <div class="item-row">
+            <div class="item-title">[${escapeHtml(m.category || "一般")}] ${escapeHtml(m.title)}</div>
+            ${m.content ? `<div class="item-meta">${escapeHtml(m.content)}</div>` : ""}
+            <div class="item-actions">
+              <button class="small danger" type="button" onclick="window.deleteMemo('${m.id}')">刪除</button>
+            </div>
           </div>
-        </div>
-      `).join("");
+        `).join("")
+        : `<p class="muted">沒有符合的記事。</p>`;
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
+    const escapeHtml = (str) => String(str || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
     document.getElementById("eventForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      state = normalizeState(state);
+      if (isHostDevice()) { alert("主機端僅負責檢視紀錄與歸檔，不建立新預約。"); return; }
       const title = document.getElementById("evTitle").value.trim();
       const dateTime = normalizeDateTimeInput(document.getElementById("evDateTime").value);
       const note = document.getElementById("evNote").value.trim();
       if (!title || !dateTime) return;
 
       const item = normalizeEventItem({
-        id: "ev_" + Date.now(),
-        type: "event",
-        title,
-        dateTime,
-        note,
-        reminded: false,
-        completed: false,
-        completedBy: "",
-        archived: false,
-        archivedBy: "",
-        acks: {},
-        snoozedBy: "",
-        createdAt: new Date().toISOString()
+        id: "ev_" + Date.now(), type: "event", title, dateTime, note,
+        deleted: false, reminded: false, completed: false, completedBy: "",
+        archived: false, archivedBy: "", acks: {}, snoozedBy: "", createdAt: new Date().toISOString()
       });
       state.events.push(item);
       saveLocalState();
       renderEvents();
-      downloadICS(item);
       await syncDocToFirestore(item);
       e.target.reset();
     });
 
     document.getElementById("memoForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      state = normalizeState(state);
+      if (isHostDevice()) { alert("主機端僅負責檢視客端紀錄，不建立新記事。"); return; }
       const title = document.getElementById("memoTitle").value.trim();
       const category = document.getElementById("memoCategory").value;
       const content = document.getElementById("memoContent").value.trim();
       if (!title) return;
 
       const item = {
-        id: "memo_" + Date.now(),
-        type: "memo",
-        title,
-        category,
-        content,
-        createdAt: new Date().toISOString()
+        id: "memo_" + Date.now(), type: "memo", deleted: false,
+        title, category, content, createdAt: new Date().toISOString()
       };
       state.memos.unshift(item);
       saveLocalState();
@@ -1475,189 +1062,116 @@
     document.getElementById("memoSearch").addEventListener("input", renderMemos);
 
     window.deleteEvent = async (id) => {
-      if (!isHostDevice()) {
-        alert("只有主機端可刪除預約。");
-        return;
-      }
-      state = normalizeState(state);
-      state.events = state.events.filter((x) => String(x.id) !== String(id));
-      if (String(activeAlarmId) === String(id)) {
-        activeAlarmId = null;
-        document.getElementById("alarmOverlay").classList.add("hidden");
-      }
-      if (String(earlyModalEventId) === String(id)) {
-        closeEarlyActionModal();
-      }
+      if (!isHostDevice()) { alert("只有主機端可刪除預約。"); return; }
+      const targetId = String(id || "");
+      if (!targetId) return;
+      rememberDeletedId(targetId);
+      state.events = state.events.filter((x) => String(x.id) !== targetId);
+      if (String(activeAlarmId) === targetId) closeAlarmModal();
+      if (String(earlyModalEventId) === targetId) closeEarlyActionModal();
       saveLocalState();
       renderEvents();
-      await deleteDocFromFirestore(id);
+      await softDeleteDocInFirestore(targetId, "event");
     };
 
     window.deleteMemo = async (id) => {
-      state = normalizeState(state);
-      state.memos = state.memos.filter((x) => String(x.id) !== String(id));
+      const targetId = String(id || "");
+      if (!targetId) return;
+      rememberDeletedId(targetId);
+      state.memos = state.memos.filter((x) => String(x.id) !== targetId);
       saveLocalState();
       renderMemos();
-      await deleteDocFromFirestore(id);
+      await softDeleteDocInFirestore(targetId, "memo");
     };
 
     function refreshActiveAlarmOverlay() {
       const overlay = document.getElementById("alarmOverlay");
-      if (isHostDevice()) {
-        activeAlarmId = null;
-        if (overlay) overlay.classList.add("hidden");
-        stopAlarmSound();
-        return;
-      }
-      if (!activeAlarmId || overlay.classList.contains("hidden")) return;
+      if (isHostDevice() || !activeAlarmId || overlay.classList.contains("hidden")) return;
       const ev = state.events.find((x) => String(x.id) === String(activeAlarmId));
-      if (!ev || isEventFinished(ev) || isEventArchived(ev)) {
-        activeAlarmId = null;
-        overlay.classList.add("hidden");
-        stopAlarmSound();
+      if (!ev || isItemDeleted(ev) || isEventFinished(ev) || isEventArchived(ev)) {
+        closeAlarmModal();
         return;
       }
-
       document.getElementById("alarmTitle").textContent = ev.title || "預約時間到了";
       document.getElementById("alarmTime").textContent = "時間：" + (ev.dateTime || "").replace("T", " ").replace(/-/g, "/");
       document.getElementById("alarmNote").textContent = ev.note || "";
       document.getElementById("alarmAckStatus").textContent = formatAckSummaryText(ev);
-
-      const ackBtn = document.getElementById("btnAckAlarm");
-      const alreadyAcked = Boolean(ev.acks && ev.acks[deviceInfo.id]);
-      if (alreadyAcked) {
-        ackBtn.textContent = "✓ 本機已確認";
-      } else {
-        ackBtn.textContent = "✅ 確認收到";
-      }
+      document.getElementById("btnAckAlarm").textContent =
+        (ev.acks && ev.acks[deviceInfo.id]) ? "✓ 本機已確認" : "✅ 確認收到";
     }
 
-    async function ackEventById(eventId) {
-      if (!eventId) return;
-      state = normalizeState(state);
-      const ev = state.events.find((x) => String(x.id) === String(eventId));
-      if (!ev || isEventFinished(ev) || !isEventDue(ev)) return;
-
-      if (!ev.acks || typeof ev.acks !== "object") {
-        ev.acks = {};
-      }
+    window.ackEventById = async (eventId) => {
+      const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
+      if (!ev || isItemDeleted(ev) || isEventFinished(ev) || !isEventDue(ev)) return;
+      ev.acks = ev.acks && typeof ev.acks === "object" ? ev.acks : {};
       ev.acks[deviceInfo.id] = {
-        deviceId: deviceInfo.id,
-        label: getDisplayDeviceName(),
-        type: deviceInfo.type,
-        ackedAt: new Date().toISOString()
+        deviceId: deviceInfo.id, label: getDisplayDeviceName(), type: deviceInfo.type, ackedAt: new Date().toISOString()
       };
-
       saveLocalState();
       renderEvents();
       refreshActiveAlarmOverlay();
       await syncDocToFirestore(ev);
-    }
-
-    window.ackEventById = ackEventById;
+    };
 
     function runCompleteEvent(eventId, allowEarlyComplete = false) {
-      if (!eventId) return;
-      state = normalizeState(state);
-      const ev = state.events.find((x) => String(x.id) === String(eventId));
-      if (!ev) return;
-      if (!allowEarlyComplete && !isEventDue(ev)) return;
-
+      const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
+      if (!ev || isItemDeleted(ev) || (!allowEarlyComplete && !isEventDue(ev))) return;
       ev.completed = true;
       ev.reminded = true;
       ev.archived = false;
       ev.completedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}${allowEarlyComplete ? "・完成" : ""}）`;
-      if (!ev.acks || typeof ev.acks !== "object") ev.acks = {};
+      ev.acks = ev.acks && typeof ev.acks === "object" ? ev.acks : {};
       ev.acks[deviceInfo.id] = {
-        deviceId: deviceInfo.id,
-        label: getDisplayDeviceName(),
-        type: deviceInfo.type,
-        ackedAt: new Date().toISOString()
+        deviceId: deviceInfo.id, label: getDisplayDeviceName(), type: deviceInfo.type, ackedAt: new Date().toISOString()
       };
-
-      stopAlarmSound();
-      if (String(activeAlarmId) === String(eventId)) {
-        activeAlarmId = null;
-        document.getElementById("alarmOverlay").classList.add("hidden");
-      }
-
+      if (String(activeAlarmId) === String(eventId)) closeAlarmModal();
       saveLocalState();
       renderEvents();
       syncDocToFirestore(ev);
     }
 
-    window.completeEventById = function (eventId) {
-      runCompleteEvent(eventId, false);
-    };
+    window.completeEventById = (eventId) => runCompleteEvent(eventId, false);
 
-    function runArchiveEvent(eventId, isAutoArchive = false) {
-      if (!eventId) return;
-      if (!isHostDevice()) {
-        if (!isAutoArchive) alert("只有主機端可以手動歸檔已完成約會。");
-        return;
-      }
-      state = normalizeState(state);
-      const ev = state.events.find((x) => String(x.id) === String(eventId));
-      if (!ev || isEventArchived(ev)) return;
-
+    window.archiveEventById = (eventId) => {
+      if (!isHostDevice()) { alert("只有主機端可以手動歸檔已完成約會。"); return; }
+      const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
+      if (!ev || isItemDeleted(ev) || isEventArchived(ev)) return;
       ev.completed = true;
       ev.reminded = true;
       ev.archived = true;
-      ev.archivedBy = isAutoArchive
-        ? `主機 23:30 自動歸檔（${getDisplayDeviceName()}）`
-        : `主機手動歸檔（${getDisplayDeviceName()}）`;
-
-      stopAlarmSound();
-      if (String(activeAlarmId) === String(eventId)) {
-        activeAlarmId = null;
-        document.getElementById("alarmOverlay").classList.add("hidden");
-      }
-
+      ev.archivedBy = `主機手動歸檔（${getDisplayDeviceName()}）`;
+      if (String(activeAlarmId) === String(eventId)) closeAlarmModal();
       saveLocalState();
       renderEvents();
       syncDocToFirestore(ev);
-    }
-
-    window.archiveEventById = function (eventId) {
-      runArchiveEvent(eventId, false);
     };
 
     async function runHostNightlyAutoArchiveIfNeeded() {
       if (!isHostDevice()) return;
       const now = new Date();
       if (now.getHours() !== 23 || now.getMinutes() < 30) return;
-
       const todayKey = getTodayDateKey(now);
       if (localStorage.getItem(AUTO_ARCHIVE_DATE_KEY) === todayKey) return;
 
-      state = normalizeState(state);
-      const targets = state.events.filter((ev) => isEventFinished(ev) && !isEventArchived(ev));
+      const targets = normalizeState(state).events.filter((ev) => !isItemDeleted(ev) && isEventFinished(ev) && !isEventArchived(ev));
       for (const ev of targets) {
         ev.archived = true;
         ev.archivedBy = `主機 23:30 自動歸檔（${getDisplayDeviceName()}）`;
       }
-
       localStorage.setItem(AUTO_ARCHIVE_DATE_KEY, todayKey);
       if (targets.length > 0) {
         saveLocalState();
         renderEvents();
-        for (const ev of targets) {
-          await syncDocToFirestore(ev);
-        }
+        for (const ev of targets) await syncDocToFirestore(ev);
       }
     }
 
-    async function snoozeEventById(eventId) {
-      state = normalizeState(state);
-      const ev = state.events.find((x) => String(x.id) === String(eventId));
-      if (!ev || isEventFinished(ev)) return;
-
-      const baseDate = new Date(ev.dateTime);
-      const nextDate = isNaN(baseDate.getTime())
-        ? new Date(Date.now() + 5 * 60 * 1000)
-        : new Date(baseDate.getTime() + 5 * 60 * 1000);
-
-      ev.dateTime = formatLocalDateTime(nextDate);
+    window.snoozeEventById = async (eventId) => {
+      const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
+      if (!ev || isItemDeleted(ev) || isEventFinished(ev)) return;
+      const base = new Date(ev.dateTime);
+      const next = isNaN(base.getTime()) ? new Date(Date.now() + 5 * 60 * 1000) : new Date(base.getTime() + 5 * 60 * 1000);
+      ev.dateTime = formatLocalDateTime(next);
       ev.reminded = false;
       ev.completed = false;
       ev.completedBy = "";
@@ -1665,121 +1179,81 @@
       ev.archivedBy = "";
       ev.acks = {};
       ev.snoozedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}）`;
-
-      stopAlarmSound();
-      if (activeAlarmId === eventId) {
-        activeAlarmId = null;
-        document.getElementById("alarmOverlay").classList.add("hidden");
-      }
-
+      if (activeAlarmId === eventId) closeAlarmModal();
       saveLocalState();
       renderEvents();
       await syncDocToFirestore(ev);
+    };
+
+    function triggerAlarm(ev, shouldPlaySound = true) {
+      if (isHostDevice() || !ev || isItemDeleted(ev) || isEventFinished(ev) || isEventArchived(ev)) return;
+      activeAlarmId = ev.id;
+      document.getElementById("alarmOverlay").classList.remove("hidden");
+      refreshActiveAlarmOverlay();
+      if (shouldPlaySound && soundEnabled) playMelodyChime();
     }
 
-    window.snoozeEventById = snoozeEventById;
-
     function checkAndShowUnackedAlarm(playSoundIfTriggered = false) {
-      if (isHostDevice()) {
-        activeAlarmId = null;
-        document.getElementById("alarmOverlay").classList.add("hidden");
-        return;
-      }
-
+      if (isHostDevice()) { closeAlarmModal(); return; }
       const overlay = document.getElementById("alarmOverlay");
-      if (activeAlarmId && !overlay.classList.contains("hidden")) {
-        refreshActiveAlarmOverlay();
-        return;
-      }
-
-      state = normalizeState(state);
+      if (activeAlarmId && !overlay.classList.contains("hidden")) { refreshActiveAlarmOverlay(); return; }
       const now = Date.now();
-      const sorted = [...state.events].sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+      const sorted = [...normalizeState(state).events].sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
       for (const ev of sorted) {
-        if (isEventFinished(ev) || isEventArchived(ev)) continue;
+        if (isItemDeleted(ev) || isEventFinished(ev) || isEventArchived(ev)) continue;
         const target = new Date(ev.dateTime).getTime();
         if (isNaN(target)) continue;
         const elapsed = now - target;
-        const alreadyAckedByThisDevice = Boolean(ev.acks && ev.acks[deviceInfo.id]);
-        if (elapsed >= 0 && elapsed <= 60 * 60 * 1000 && !alreadyAckedByThisDevice) {
+        if (elapsed >= 0 && elapsed <= 60 * 60 * 1000 && !(ev.acks && ev.acks[deviceInfo.id])) {
           triggerAlarm(ev, playSoundIfTriggered);
           break;
         }
       }
     }
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
-        renderEvents();
-        if (!isHostDevice()) {
-          checkAndShowUnackedAlarm(false);
-        }
-      }
-    });
-
-    window.addEventListener("focus", () => {
+    async function handleForegroundWake() {
+      await fetchLatestFromFirestore(false);
       renderEvents();
-      if (!isHostDevice()) {
-        checkAndShowUnackedAlarm(false);
-      }
-    });
+      if (!isHostDevice()) checkAndShowUnackedAlarm(false);
+    }
 
-    setInterval(() => {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") handleForegroundWake(); });
+    window.addEventListener("focus", handleForegroundWake);
+    window.addEventListener("online", () => fetchLatestFromFirestore(false));
+
+    setInterval(async () => {
       runHostNightlyAutoArchiveIfNeeded();
-
       state = normalizeState(state);
       const now = Date.now();
-      let hasNewlyDueEvent = false;
-
+      let hasDue = false;
       for (const ev of state.events) {
-        if (isEventFinished(ev) || isEventArchived(ev)) continue;
+        if (isItemDeleted(ev) || isEventFinished(ev) || isEventArchived(ev)) continue;
         const target = new Date(ev.dateTime).getTime();
-        if (!isNaN(target) && now >= target) {
-          hasNewlyDueEvent = true;
-        }
-        if (isHostDevice()) continue;
-        if (ev.reminded) continue;
+        if (!isNaN(target) && now >= target) hasDue = true;
+        if (isHostDevice() || ev.reminded) continue;
         if (!isNaN(target) && now >= target && now - target < 5 * 60 * 1000) {
-          ev.reminded = true;
+          if (!(await verifyEventStillActiveInFirestore(ev.id))) { renderEvents(); return; }
+          const freshEv = state.events.find((x) => String(x.id) === String(ev.id));
+          if (!freshEv || isItemDeleted(freshEv) || isEventFinished(freshEv) || isEventArchived(freshEv)) { renderEvents(); return; }
+          freshEv.reminded = true;
           saveLocalState();
           renderEvents();
-          triggerAlarm(ev, true);
-          syncDocToFirestore(ev);
+          triggerAlarm(freshEv, true);
+          syncDocToFirestore(freshEv);
           return;
         }
       }
-
-      if (hasNewlyDueEvent) {
-        renderEvents();
-      }
+      if (hasDue) renderEvents();
     }, 15000);
 
-    function triggerAlarm(ev, shouldPlaySound = true) {
-      if (isHostDevice()) return;
-      if (!ev || isEventFinished(ev) || isEventArchived(ev)) return;
-      activeAlarmId = ev.id;
-      document.getElementById("alarmOverlay").classList.remove("hidden");
-      refreshActiveAlarmOverlay();
-      if (shouldPlaySound && soundEnabled) {
-        playAlarmSound(false);
-        triggerStrongVibration();
-      }
-    }
-
     document.getElementById("btnAckAlarm").addEventListener("click", async () => {
-      if (isHostDevice() || !activeAlarmId) return;
-      await ackEventById(activeAlarmId);
+      if (!isHostDevice() && activeAlarmId) await window.ackEventById(activeAlarmId);
     });
-
     document.getElementById("btnDismissAlarm").addEventListener("click", async () => {
-      if (isHostDevice() || !activeAlarmId) return;
-      await snoozeEventById(activeAlarmId);
+      if (!isHostDevice() && activeAlarmId) await window.snoozeEventById(activeAlarmId);
     });
 
-    function getCollectionName() {
-      const val = (document.getElementById("colInput").value || "").trim();
-      return val || "calendar_memo_items";
-    }
+    const getCollectionName = () => (document.getElementById("colInput").value || "").trim() || "calendar_memo_items";
 
     function setSyncBadge(text, ok) {
       const badge = document.getElementById("syncStatus");
@@ -1788,86 +1262,122 @@
     }
 
     async function syncDocToFirestore(item) {
-      if (!db || !item || !item.id) return;
+      if (!db || !item || !item.id || isItemDeleted(item)) return;
+      try { await db.collection(getCollectionName()).doc(item.id).set(item, { merge: true }); }
+      catch (err) { console.error("寫入 Firestore 失敗：", err); }
+    }
+
+    async function softDeleteDocInFirestore(id, itemType) {
+      if (!db || !id) return;
+      const colRef = db.collection(getCollectionName());
       try {
-        await db.collection(getCollectionName()).doc(item.id).set(item, { merge: true });
+        await colRef.doc(id).set({
+          id: String(id), type: itemType || "event", deleted: true,
+          deletedAt: new Date().toISOString(),
+          deletedBy: `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}）`
+        }, { merge: true });
       } catch (err) {
-        console.error("寫入 Firestore 失敗：", err);
+        try { await colRef.doc(id).delete(); } catch (e) {}
       }
     }
 
-    async function deleteDocFromFirestore(id) {
-      if (!db || !id) return;
+    function applySnapshotDocsToState(docs) {
+      const events = [], memos = [];
+      docs.forEach((doc) => {
+        const data = doc.data ? (doc.data() || {}) : doc;
+        const itemId = String(data.id || doc.id || "");
+        if (!itemId) return;
+        if (data.deleted === true) { rememberDeletedId(itemId); return; }
+        if (isItemDeleted(itemId)) return;
+        const item = { ...data, id: itemId };
+        if (item.type === "memo") memos.push(item);
+        else events.push(normalizeEventItem(item));
+      });
+      memos.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+      state = normalizeState({ events, memos });
+      saveLocalState();
+      renderEvents();
+      renderMemos();
+      if (!isHostDevice()) refreshActiveAlarmOverlay();
+      runHostNightlyAutoArchiveIfNeeded();
+    }
+
+    async function fetchLatestFromFirestore(showFeedback = false) {
+      if (!db || isFetchingSnapshot) return;
+      isFetchingSnapshot = true;
       try {
-        await db.collection(getCollectionName()).doc(id).delete();
+        const snap = await db.collection(getCollectionName()).get({ source: "server" });
+        applySnapshotDocsToState(snap.docs);
+        setSyncBadge("Firestore 已連線", true);
+        if (showFeedback) alert("已從雲端同步最新資料。");
       } catch (err) {
-        console.error("刪除 Firestore 文件失敗：", err);
+        try {
+          const fbSnap = await db.collection(getCollectionName()).get();
+          applySnapshotDocsToState(fbSnap.docs);
+        } catch (e) {}
+      } finally {
+        isFetchingSnapshot = false;
+      }
+    }
+
+    async function verifyEventStillActiveInFirestore(eventId) {
+      if (!db || !eventId) return !isItemDeleted(eventId);
+      try {
+        const snap = await db.collection(getCollectionName()).doc(String(eventId)).get({ source: "server" });
+        if (!snap.exists) {
+          rememberDeletedId(eventId);
+          state.events = state.events.filter((x) => String(x.id) !== String(eventId));
+          saveLocalState();
+          return false;
+        }
+        const data = snap.data() || {};
+        if (data.deleted === true) {
+          rememberDeletedId(eventId);
+          state.events = state.events.filter((x) => String(x.id) !== String(eventId));
+          saveLocalState();
+          return false;
+        }
+        if (data.completed === true || data.archived === true) {
+          const idx = state.events.findIndex((x) => String(x.id) === String(eventId));
+          if (idx >= 0) { state.events[idx] = normalizeEventItem({ ...data, id: String(eventId) }); saveLocalState(); }
+          return false;
+        }
+        return true;
+      } catch (err) {
+        return !isItemDeleted(eventId);
       }
     }
 
     function startFirestoreListener() {
       if (!db) return;
-      if (unsubscribeSnapshot) {
-        unsubscribeSnapshot();
-        unsubscribeSnapshot = null;
-      }
-
-      const colName = getCollectionName();
-      unsubscribeSnapshot = db.collection(colName).onSnapshot(
+      if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
+      unsubscribeSnapshot = db.collection(getCollectionName()).onSnapshot(
+        { includeMetadataChanges: false },
         (snapshot) => {
-          const events = [];
-          const memos = [];
-          snapshot.forEach((doc) => {
-            const data = doc.data() || {};
-            const item = { ...data, id: data.id || doc.id };
-            if (item.type === "memo") {
-              memos.push(item);
-            } else {
-              events.push(normalizeEventItem(item));
-            }
+          snapshot.docChanges().forEach((ch) => {
+            if (ch.type === "removed" && ch.doc && ch.doc.id) rememberDeletedId(ch.doc.id);
           });
-          memos.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-          state = normalizeState({ events, memos });
-          saveLocalState();
-          renderEvents();
-          renderMemos();
-          if (!isHostDevice()) {
-            refreshActiveAlarmOverlay();
-            checkAndShowUnackedAlarm(false);
-          }
-          runHostNightlyAutoArchiveIfNeeded();
+          applySnapshotDocsToState(snapshot.docs);
+          if (!isHostDevice()) checkAndShowUnackedAlarm(false);
           setSyncBadge("Firestore 已連線", true);
         },
-        (err) => {
-          console.error("Firestore 監聽失敗：", err);
-          setSyncBadge("同步異常", false);
-        }
+        (err) => { console.error("Firestore 監聽失敗：", err); setSyncBadge("同步異常", false); }
       );
     }
 
     function connectFirestoreFromConfig(cfgObj) {
-      if (!cfgObj || !cfgObj.projectId) {
-        throw new Error("Firebase Config 缺少 projectId");
-      }
+      if (!cfgObj || !cfgObj.projectId) throw new Error("Firebase Config 缺少 projectId");
       const appName = "calendar_memo_app_" + cfgObj.projectId;
-      let targetApp = null;
-      if (firebase.apps && firebase.apps.length) {
-        targetApp = firebase.apps.find((a) => a.name === appName) || null;
-      }
-      if (!targetApp) {
-        targetApp = firebase.initializeApp(cfgObj, appName);
-      }
+      const targetApp = (firebase.apps && firebase.apps.find((a) => a.name === appName)) || firebase.initializeApp(cfgObj, appName);
       db = targetApp.firestore();
       startFirestoreListener();
+      fetchLatestFromFirestore(false);
     }
 
     document.getElementById("btnSaveFirebase").addEventListener("click", () => {
       const rawCfg = (document.getElementById("firebaseConfigInput").value || "").trim();
       const colName = getCollectionName();
-      if (!rawCfg) {
-        alert("請先貼上 Firebase Config JSON。");
-        return;
-      }
+      if (!rawCfg) { alert("請先貼上 Firebase Config JSON。"); return; }
       try {
         const parsed = JSON.parse(rawCfg);
         localStorage.setItem(FB_CFG_KEY, JSON.stringify(parsed));
@@ -1880,10 +1390,7 @@
     });
 
     document.getElementById("btnDisconnectFirebase").addEventListener("click", () => {
-      if (unsubscribeSnapshot) {
-        unsubscribeSnapshot();
-        unsubscribeSnapshot = null;
-      }
+      if (unsubscribeSnapshot) { unsubscribeSnapshot(); unsubscribeSnapshot = null; }
       db = null;
       localStorage.removeItem(FB_CFG_KEY);
       setSyncBadge("本機模式", false);
@@ -1895,20 +1402,16 @@
       const padding = "=".repeat((4 - (clean.length % 4)) % 4);
       const base64 = (clean + padding).replace(/-/g, "+").replace(/_/g, "/");
       const rawData = window.atob(base64);
-      const outputArray = new Uint8Array(rawData.length);
-      for (let i = 0; i < rawData.length; ++i) {
-        outputArray[i] = rawData.charCodeAt(i);
-      }
-      return outputArray;
+      return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
     }
 
     function updatePushStatusUI() {
       const swBadge = document.getElementById("swStatus");
       const permBadge = document.getElementById("permStatus");
       if (swBadge) {
-        const registered = Boolean(swRegistration || (navigator.serviceWorker && navigator.serviceWorker.controller));
-        swBadge.textContent = registered ? "已註冊" : ("serviceWorker" in navigator ? "未註冊" : "不支援");
-        swBadge.classList.toggle("ok", registered);
+        const reg = Boolean(swRegistration || (navigator.serviceWorker && navigator.serviceWorker.controller));
+        swBadge.textContent = reg ? "已註冊" : ("serviceWorker" in navigator ? "未註冊" : "不支援");
+        swBadge.classList.toggle("ok", reg);
       }
       if (permBadge) {
         const perm = ("Notification" in window) ? Notification.permission : "unsupported";
@@ -1918,18 +1421,9 @@
     }
 
     async function registerServiceWorkerIfAvailable() {
-      if (isHostDevice()) return;
-      if (!("serviceWorker" in navigator)) {
-        updatePushStatusUI();
-        return;
-      }
-      try {
-        swRegistration = await navigator.serviceWorker.register("./sw.js");
-      } catch (e) {
-        try {
-          swRegistration = await navigator.serviceWorker.ready;
-        } catch (err) {}
-      }
+      if (isHostDevice() || !("serviceWorker" in navigator)) { updatePushStatusUI(); return; }
+      try { swRegistration = await navigator.serviceWorker.register("./sw.js"); }
+      catch (e) { try { swRegistration = await navigator.serviceWorker.ready; } catch (err) {} }
       updatePushStatusUI();
     }
 
@@ -1938,36 +1432,23 @@
       const msgEl = document.getElementById("pushMessage");
       const vapidKey = (document.getElementById("vapidPublicKeyInput").value || "").trim();
       const pushCol = (document.getElementById("pushColInput").value || "push_subscriptions").trim();
-
-      if (!vapidKey) {
-        msgEl.textContent = "請先輸入 VAPID Public Key。";
-        return;
-      }
-      if (!("Notification" in window) || !("serviceWorker" in navigator)) {
-        msgEl.textContent = "目前環境不支援瀏覽器通知或 Service Worker。";
-        return;
-      }
+      if (!vapidKey) { msgEl.textContent = "請先輸入 VAPID Public Key。"; return; }
+      if (!("Notification" in window) || !("serviceWorker" in navigator)) { msgEl.textContent = "目前環境不支援瀏覽器通知或 Service Worker。"; return; }
 
       try {
         localStorage.setItem(VAPID_KEY_STORAGE, vapidKey);
         localStorage.setItem(PUSH_COL_STORAGE, pushCol);
-
         const permission = await Notification.requestPermission();
         updatePushStatusUI();
         if (permission !== "granted") {
           msgEl.textContent = `通知權限目前為 ${permission}，請在瀏覽器或裝置設定允許通知。`;
           return;
         }
-
         const reg = swRegistration || await navigator.serviceWorker.ready;
-        let sub = await reg.pushManager.getSubscription();
-        if (!sub) {
-          sub = await reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(vapidKey)
-          });
-        }
-
+        const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapidKey)
+        });
         const subJson = sub.toJSON ? sub.toJSON() : JSON.parse(JSON.stringify(sub));
         const payload = {
           ...subJson,
@@ -1976,7 +1457,6 @@
           deviceType: deviceInfo.type,
           updatedAt: new Date().toISOString()
         };
-
         if (db) {
           const docId = encodeURIComponent(subJson.endpoint || deviceInfo.id).slice(-120);
           await db.collection(pushCol).doc(docId).set(payload, { merge: true });
@@ -1985,7 +1465,6 @@
           msgEl.textContent = "已取得推播訂閱，但尚未連線 Firestore；請先在下方連線 Firestore 以便存入雲端。";
         }
       } catch (err) {
-        console.error(err);
         msgEl.textContent = "啟用推播失敗：" + (err && err.message ? err.message : String(err));
       }
       updatePushStatusUI();
@@ -1995,37 +1474,29 @@
       initTimeSelects();
       applyHostModeVisibility();
       renderDeviceSettingsUI();
-      updateCustomSoundInfo();
       updateSoundButtonUI();
 
       const savedVapid = localStorage.getItem(VAPID_KEY_STORAGE);
       if (savedVapid) document.getElementById("vapidPublicKeyInput").value = savedVapid;
-
       const savedPushCol = localStorage.getItem(PUSH_COL_STORAGE);
       if (savedPushCol) document.getElementById("pushColInput").value = savedPushCol;
-
       const savedCol = localStorage.getItem(FB_COL_KEY);
       if (savedCol) document.getElementById("colInput").value = savedCol;
 
       const savedFbCfg = localStorage.getItem(FB_CFG_KEY);
       if (savedFbCfg) {
         document.getElementById("firebaseConfigInput").value = savedFbCfg;
-        try {
-          connectFirestoreFromConfig(JSON.parse(savedFbCfg));
-        } catch (err) {
-          console.error("自動連線 Firestore 失敗：", err);
-        }
+        try { connectFirestoreFromConfig(JSON.parse(savedFbCfg)); }
+        catch (err) { console.error("自動連線 Firestore 失敗：", err); }
       }
 
       renderEvents();
       renderMemos();
       if (!isHostDevice()) {
         checkAndShowUnackedAlarm(false);
-      }
-      runHostNightlyAutoArchiveIfNeeded();
-      if (!isHostDevice()) {
         registerServiceWorkerIfAvailable();
       }
+      runHostNightlyAutoArchiveIfNeeded();
     })();
   </script>
 </body>
