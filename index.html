@@ -968,7 +968,6 @@
       });
     });
 
-    // 頂部中間按鈕：啟動／關閉切換
     function updateSoundButtonUI() {
       const btn = document.getElementById("btnEnableSound");
       if (!btn) return;
@@ -1602,7 +1601,6 @@
 
     window.snoozeEventById = snoozeEventById;
 
-    // 解鎖手機或切回前台時，若仍有已到期且尚未完成（也尚未由本機確認）的預約，自動補跳彈窗
     function checkAndShowUnackedAlarm(playSoundIfTriggered = false) {
       const overlay = document.getElementById("alarmOverlay");
       if (activeAlarmId && !overlay.classList.contains("hidden")) {
@@ -1682,13 +1680,11 @@
       await ackEventById(activeAlarmId);
     });
 
-    // 按下「知道了」：關閉當下警示窗並直接排入 5 分鐘後再提醒一次
     document.getElementById("btnDismissAlarm").addEventListener("click", async () => {
       if (!activeAlarmId) return;
       await snoozeEventById(activeAlarmId);
     });
 
-    // Firestore 同步
     function getCollectionName() {
       const val = (document.getElementById("colInput").value || "").trim();
       return val || "calendar_memo_items";
@@ -1801,7 +1797,6 @@
       alert("已切回本機快取模式。");
     });
 
-    // PWA Service Worker 與 Web Push 訂閱
     function urlBase64ToUint8Array(base64String) {
       const clean = String(base64String || "").trim();
       const padding = "=".repeat((4 - (clean.length % 4)) % 4);
@@ -1901,7 +1896,6 @@
       updatePushStatusUI();
     });
 
-    // 初始化
     (function initApp() {
       initTimeSelects();
       renderDeviceSettingsUI();
