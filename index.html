@@ -92,8 +92,8 @@
 
     button.not-due-btn {
       background: #f1f5f9;
-      border-color: #e2e8f0;
-      color: #94a3b8;
+      border-color: #cbd5e1;
+      color: #475569;
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
@@ -1201,23 +1201,29 @@
 
     function closeEarlyActionModal() {
       earlyModalEventId = null;
-      document.getElementById("earlyActionModal").classList.add("hidden");
+      const modal = document.getElementById("earlyActionModal");
+      if (modal) modal.classList.add("hidden");
     }
 
-    document.getElementById("btnCloseEarlyModal").addEventListener("click", closeEarlyActionModal);
-
-    document.getElementById("btnEarlyComplete").addEventListener("click", async () => {
-      const targetId = earlyModalEventId;
+    document.getElementById("btnCloseEarlyModal").addEventListener("click", (e) => {
+      e.preventDefault();
       closeEarlyActionModal();
-      if (!targetId) return;
-      await completeEventById(targetId, true);
     });
 
-    document.getElementById("btnEarlyDelete").addEventListener("click", async () => {
+    document.getElementById("btnEarlyComplete").addEventListener("click", (e) => {
+      e.preventDefault();
       const targetId = earlyModalEventId;
       closeEarlyActionModal();
       if (!targetId) return;
-      await window.deleteEvent(targetId);
+      completeEventById(targetId, true);
+    });
+
+    document.getElementById("btnEarlyDelete").addEventListener("click", (e) => {
+      e.preventDefault();
+      const targetId = earlyModalEventId;
+      closeEarlyActionModal();
+      if (!targetId) return;
+      window.deleteEvent(targetId);
     });
 
     function buildEventCardHtml(ev, isArchivedTab) {
@@ -1486,7 +1492,7 @@
 
     window.ackEventById = ackEventById;
 
-    async function completeEventById(eventId, allowEarlyComplete = false) {
+    function completeEventById(eventId, allowEarlyComplete = false) {
       if (!eventId) return;
       state = normalizeState(state);
       const ev = state.events.find((x) => String(x.id) === String(eventId));
@@ -1506,14 +1512,14 @@
       };
 
       stopAlarmSound();
-      if (activeAlarmId === eventId) {
+      if (String(activeAlarmId) === String(eventId)) {
         activeAlarmId = null;
         document.getElementById("alarmOverlay").classList.add("hidden");
       }
 
       saveLocalState();
       renderEvents();
-      await syncDocToFirestore(ev);
+      syncDocToFirestore(ev);
     }
 
     window.completeEventById = (eventId) => completeEventById(eventId, false);
