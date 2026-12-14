@@ -87,6 +87,7 @@
       border-color: #e2e8f0;
       color: #94a3b8;
       cursor: not-allowed;
+      pointer-events: none;
     }
 
     button.not-due-btn {
@@ -192,17 +193,6 @@
     .status-badge.ok {
       background: #dcfce7;
       color: #166534;
-    }
-
-    .done-tag {
-      display: inline-block;
-      margin-left: 6px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: #dbeafe;
-      color: #1e40af;
     }
 
     .ack-badge {
@@ -329,6 +319,7 @@
     }
 
     .item-row {
+      position: relative;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px;
@@ -336,11 +327,33 @@
       background: #fff;
     }
 
+    .item-row.is-completed {
+      background: #f8fafc;
+    }
+
+    .completed-stamp {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      padding: 2px 10px;
+      border: 2px solid #dc2626;
+      border-radius: 6px;
+      color: #dc2626;
+      background: rgba(254, 242, 242, 0.92);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      transform: rotate(8deg);
+      pointer-events: none;
+      z-index: 2;
+    }
+
     .item-top {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 8px;
+      padding-right: 68px;
     }
 
     .item-title {
@@ -359,6 +372,14 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 10px;
+    }
+
+    .host-archive-bar {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: flex-end;
     }
 
     .tab-bar {
@@ -1170,7 +1191,7 @@
     function openEarlyActionModal(eventId) {
       state = normalizeState(state);
       const ev = state.events.find((x) => String(x.id) === String(eventId));
-      if (!ev) return;
+      if (!ev || isEventFinished(ev)) return;
       earlyModalEventId = String(ev.id);
       document.getElementById("earlyActionTitle").textContent = ev.title || "預約提醒";
       document.getElementById("earlyActionTime").textContent =
@@ -1206,9 +1227,12 @@
       const due = isEventDue(ev);
       const alreadyAcked = Boolean(ev.acks && ev.acks[deviceInfo.id]);
       const host = isHostDevice();
+      const disAttr = finished ? "disabled" : "";
 
-      const statusTagHtml = finished
-        ? `<span class="done-tag">已按完成${ev.completedBy ? "（" + escapeHtml(ev.completedBy) + "）" : ""}</span>`
+      const stampHtml = finished ? `<div class="completed-stamp">完成</div>` : "";
+
+      const completedByNoteHtml = ev.completedBy
+        ? `<div class="item-meta">✔️ 完成記錄：${escapeHtml(ev.completedBy)}</div>`
         : "";
 
       const archiveNoteHtml = ev.archivedBy
@@ -1216,11 +1240,12 @@
         : "";
 
       let ackBtnHtml = "";
-      if (!due && !finished) {
+      if (!due) {
         ackBtnHtml = `
           <button
             class="small not-due-btn"
             type="button"
+            ${disAttr}
             onpointerdown="window.handleNotDuePressStart('${ev.id}', event)"
             onpointerup="window.handleNotDuePressEnd()"
             onpointerleave="window.handleNotDuePressEnd()"
@@ -1229,35 +1254,36 @@
           >⏳ 尚未到時間</button>
         `;
       } else if (alreadyAcked) {
-        ackBtnHtml = `<button class="small success-soft" type="button" onclick="window.ackEventById('${ev.id}')">✓ 本機已確認</button>`;
+        ackBtnHtml = `<button class="small success-soft" type="button" ${disAttr} onclick="window.ackEventById('${ev.id}')">✓ 本機已確認</button>`;
       } else {
-        ackBtnHtml = `<button class="small success" type="button" onclick="window.ackEventById('${ev.id}')">✅ 確認收到</button>`;
+        ackBtnHtml = `<button class="small success" type="button" ${disAttr} onclick="window.ackEventById('${ev.id}')">✅ 確認收到</button>`;
       }
 
       let dueCompleteBtnHtml = "";
-      if (!finished && due) {
-        dueCompleteBtnHtml = `<button class="small primary" type="button" onclick="window.completeEventById('${ev.id}')">⏰ 時間到了</button>`;
-      }
-
-      let hostArchiveBtnHtml = "";
-      if (host && finished && !isArchivedTab) {
-        hostArchiveBtnHtml = `<button class="small archive-btn" type="button" onclick="window.archiveEventById('${ev.id}', false)">📦 手動歸檔</button>`;
+      if (due) {
+        dueCompleteBtnHtml = `<button class="small primary" type="button" ${disAttr} onclick="window.completeEventById('${ev.id}')">⏰ 時間到了</button>`;
       }
 
       let tailActionHtml = "";
       if (isArchivedTab) {
         tailActionHtml = `<button class="small blank-action" type="button" aria-label="" onclick="window.deleteEvent('${ev.id}')"></button>`;
       } else if (host) {
-        tailActionHtml = `<button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>`;
+        tailActionHtml = `<button class="small danger" type="button" ${disAttr} onclick="window.deleteEvent('${ev.id}')">刪除</button>`;
       }
 
+      const hostArchiveBarHtml = (host && finished && !isArchivedTab)
+        ? `<div class="host-archive-bar"><button class="small archive-btn" type="button" onclick="window.archiveEventById('${ev.id}', false)">📦 歸檔</button></div>`
+        : "";
+
       return `
-        <div class="item-row">
+        <div class="item-row ${finished ? "is-completed" : ""}">
+          ${stampHtml}
           <div class="item-top">
             <div>
-              <div class="item-title">${escapeHtml(ev.title)}${statusTagHtml}</div>
+              <div class="item-title">${escapeHtml(ev.title)}</div>
               <div class="item-meta">🕒 ${escapeHtml((ev.dateTime || "").replace("T", " ").replace(/-/g, "/"))}</div>
               ${ev.note ? `<div class="item-meta">📝 ${escapeHtml(ev.note)}</div>` : ""}
+              ${completedByNoteHtml}
               ${snoozeNote}
               ${archiveNoteHtml}
               <div class="ack-badge">${escapeHtml(ackSummary)}</div>
@@ -1266,10 +1292,10 @@
           <div class="item-actions">
             ${ackBtnHtml}
             ${dueCompleteBtnHtml}
-            ${hostArchiveBtnHtml}
-            <button class="small" type="button" onclick="window.snoozeEventById('${ev.id}')">+5 分鐘再提醒</button>
+            <button class="small" type="button" ${disAttr} onclick="window.snoozeEventById('${ev.id}')">+5 分鐘再提醒</button>
             ${tailActionHtml}
           </div>
+          ${hostArchiveBarHtml}
         </div>
       `;
     }
@@ -1440,7 +1466,7 @@
       if (!eventId) return;
       state = normalizeState(state);
       const ev = state.events.find((x) => String(x.id) === String(eventId));
-      if (!ev || (!isEventDue(ev) && !isEventFinished(ev))) return;
+      if (!ev || isEventFinished(ev) || !isEventDue(ev)) return;
 
       if (!ev.acks || typeof ev.acks !== "object") {
         ev.acks = {};
@@ -1541,7 +1567,7 @@
     async function snoozeEventById(eventId) {
       state = normalizeState(state);
       const ev = state.events.find((x) => String(x.id) === String(eventId));
-      if (!ev) return;
+      if (!ev || isEventFinished(ev)) return;
 
       const baseDate = new Date(ev.dateTime);
       const nextDate = isNaN(baseDate.getTime())
