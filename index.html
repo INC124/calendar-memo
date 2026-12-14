@@ -98,7 +98,6 @@
     button.success-soft { background: #dcfce7; border-color: #86efac; color: #166534; }
     button.archive-btn { background: #2563eb; border-color: #2563eb; color: #fff; }
     button.danger { background: #fef2f2; border-color: #fecaca; color: var(--danger); }
-    button.blank-action { min-width: 52px; min-height: 30px; background: #f8fafc; color: transparent; }
     button.small { padding: 6px 10px; font-size: 13px; }
     button.alarm-on { background: #dcfce7; border-color: #86efac; color: #166534; }
     button.alarm-off { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
@@ -518,8 +517,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
   <script>
-    const LOCAL_KEY = "calendar_memo_cache_v1";
+    const LOCAL_KEY = "calendar_memo_cache_v2";
+    const LEGACY_LOCAL_KEY = "calendar_memo_cache_v1";
     const DELETED_IDS_KEY = "calendar_memo_deleted_ids_v1";
+    const COMPLETED_IDS_KEY = "calendar_memo_completed_ids_v1";
     const FB_CFG_KEY = "calendar_memo_fb_config_v1";
     const FB_COL_KEY = "calendar_memo_fb_col_v1";
     const VAPID_KEY_STORAGE = "calendar_memo_vapid_pub_v1";
@@ -529,7 +530,8 @@
     const LONG_PRESS_MS = 600;
 
     let deviceInfo = loadOrCreateDeviceInfo();
-    let deletedIdsMap = loadDeletedIdsMap();
+    let deletedIdsMap = loadIdMap(DELETED_IDS_KEY);
+    let completedIdsMap = loadIdMap(COMPLETED_IDS_KEY);
     let state = loadLocalState();
     let soundEnabled = false;
     let audioCtx = null;
@@ -548,14 +550,6 @@
 
     const pad2 = (n) => String(n).padStart(2, "0");
     const isHostDevice = () => Boolean(deviceInfo && deviceInfo.type === "desktop");
-    const isEventFinished = (ev) => Boolean(ev && ev.completed === true);
-    const isEventArchived = (ev) => Boolean(ev && (ev.archived === true || ev.completed === true));
-
-    function isEventDue(ev) {
-      if (!ev || !ev.dateTime) return false;
-      const t = new Date(ev.dateTime).getTime();
-      return !isNaN(t) && Date.now() >= t;
-    }
 
     function isItemDeleted(itemOrId) {
       if (!itemOrId) return true;
@@ -567,9 +561,29 @@
       return Boolean(deletedIdsMap[String(itemOrId)]);
     }
 
-    function loadDeletedIdsMap() {
+    function isEventFinished(ev) {
+      if (!ev) return false;
+      const id = String(ev.id || "");
+      return Boolean(ev.completed === true || ev.archived === true || (id && completedIdsMap[id]));
+    }
+
+    function isEventArchived(ev) {
+      return isEventFinished(ev);
+    }
+
+    function isEventSuppressedForAlarm(ev) {
+      return !ev || isItemDeleted(ev) || isEventFinished(ev) || isEventArchived(ev);
+    }
+
+    function isEventDue(ev) {
+      if (!ev || !ev.dateTime || isEventFinished(ev)) return false;
+      const t = new Date(ev.dateTime).getTime();
+      return !isNaN(t) && Date.now() >= t;
+    }
+
+    function loadIdMap(storageKey) {
       try {
-        const raw = localStorage.getItem(DELETED_IDS_KEY);
+        const raw = localStorage.getItem(storageKey);
         if (!raw) return {};
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== "object") return {};
@@ -584,10 +598,28 @@
       }
     }
 
+    function saveIdMap(storageKey, mapObj) {
+      try { localStorage.setItem(storageKey, JSON.stringify(mapObj)); } catch (e) {}
+    }
+
     function rememberDeletedId(id) {
       if (!id) return;
       deletedIdsMap[String(id)] = Date.now();
-      try { localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(deletedIdsMap)); } catch (e) {}
+      delete completedIdsMap[String(id)];
+      saveIdMap(DELETED_IDS_KEY, deletedIdsMap);
+      saveIdMap(COMPLETED_IDS_KEY, completedIdsMap);
+    }
+
+    function rememberCompletedId(id) {
+      if (!id) return;
+      completedIdsMap[String(id)] = Date.now();
+      saveIdMap(COMPLETED_IDS_KEY, completedIdsMap);
+    }
+
+    function forgetCompletedId(id) {
+      if (!id) return;
+      delete completedIdsMap[String(id)];
+      saveIdMap(COMPLETED_IDS_KEY, completedIdsMap);
     }
 
     function detectDefaultDeviceType() {
@@ -746,16 +778,19 @@
     });
 
     function normalizeEventItem(ev) {
-      const completed = Boolean(ev && ev.completed === true);
-      const archived = Boolean(ev && ev.archived === true) || completed;
+      const id = String(ev && ev.id ? ev.id : "");
+      const localCompleted = Boolean(id && completedIdsMap[id]);
+      const completed = Boolean((ev && ev.completed === true) || (ev && ev.archived === true) || localCompleted);
+      if (completed && id) rememberCompletedId(id);
       return {
         ...ev,
+        id,
         type: "event",
         deleted: Boolean(ev && ev.deleted === true),
         reminded: completed ? true : Boolean(ev && ev.reminded),
         completed,
         completedBy: ev && ev.completedBy ? String(ev.completedBy) : "",
-        archived,
+        archived: completed,
         archivedBy: ev && ev.archivedBy ? String(ev.archivedBy) : "",
         acks: ev && typeof ev.acks === "object" && ev.acks !== null ? ev.acks : {},
         snoozedBy: ev && ev.snoozedBy ? String(ev.snoozedBy) : ""
@@ -774,7 +809,7 @@
 
     function loadLocalState() {
       try {
-        const raw = localStorage.getItem(LOCAL_KEY);
+        const raw = localStorage.getItem(LOCAL_KEY) || localStorage.getItem(LEGACY_LOCAL_KEY);
         if (raw) return normalizeState(JSON.parse(raw));
       } catch (e) {}
       return { events: [], memos: [] };
@@ -782,7 +817,10 @@
 
     function saveLocalState() {
       state = normalizeState(state);
-      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state)); } catch (e) {}
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+        localStorage.setItem(LEGACY_LOCAL_KEY, JSON.stringify(state));
+      } catch (e) {}
     }
 
     function normalizeDateTimeInput(inputStr) {
@@ -1087,7 +1125,7 @@
       const overlay = document.getElementById("alarmOverlay");
       if (isHostDevice() || !activeAlarmId || overlay.classList.contains("hidden")) return;
       const ev = state.events.find((x) => String(x.id) === String(activeAlarmId));
-      if (!ev || isItemDeleted(ev) || isEventFinished(ev) || isEventArchived(ev)) {
+      if (isEventSuppressedForAlarm(ev)) {
         closeAlarmModal();
         return;
       }
@@ -1101,7 +1139,7 @@
 
     window.ackEventById = async (eventId) => {
       const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
-      if (!ev || isItemDeleted(ev) || isEventFinished(ev) || !isEventDue(ev)) return;
+      if (isEventSuppressedForAlarm(ev) || !isEventDue(ev)) return;
       ev.acks = ev.acks && typeof ev.acks === "object" ? ev.acks : {};
       ev.acks[deviceInfo.id] = {
         deviceId: deviceInfo.id, label: getDisplayDeviceName(), type: deviceInfo.type, ackedAt: new Date().toISOString()
@@ -1113,17 +1151,29 @@
     };
 
     function runCompleteEvent(eventId, allowEarlyComplete = false) {
-      const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
-      if (!ev || isItemDeleted(ev) || (!allowEarlyComplete && !isEventDue(ev))) return;
+      const targetId = String(eventId || "");
+      if (!targetId) return;
+      rememberCompletedId(targetId);
+      if (String(activeAlarmId) === targetId) closeAlarmModal();
+
+      state = normalizeState(state);
+      const ev = state.events.find((x) => String(x.id) === targetId);
+      if (!ev || isItemDeleted(ev) || (!allowEarlyComplete && !isEventDue(ev))) {
+        saveLocalState();
+        renderEvents();
+        return;
+      }
+
       ev.completed = true;
       ev.reminded = true;
       ev.archived = true;
+      ev.completedAt = new Date().toISOString();
       ev.completedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}${allowEarlyComplete ? "・完成" : ""}）`;
       ev.acks = ev.acks && typeof ev.acks === "object" ? ev.acks : {};
       ev.acks[deviceInfo.id] = {
         deviceId: deviceInfo.id, label: getDisplayDeviceName(), type: deviceInfo.type, ackedAt: new Date().toISOString()
       };
-      if (String(activeAlarmId) === String(eventId)) closeAlarmModal();
+
       saveLocalState();
       renderEvents();
       syncDocToFirestore(ev);
@@ -1133,12 +1183,15 @@
 
     window.archiveEventById = (eventId) => {
       if (!isHostDevice()) { alert("只有主機端可以執行歸檔。"); return; }
-      const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
+      const targetId = String(eventId || "");
+      const ev = normalizeState(state).events.find((x) => String(x.id) === targetId);
       if (!ev || isItemDeleted(ev)) return;
+      rememberCompletedId(targetId);
       ev.completed = true;
       ev.reminded = true;
       ev.archived = true;
       ev.archivedBy = `主機歸檔（${getDisplayDeviceName()}）`;
+      if (String(activeAlarmId) === targetId) closeAlarmModal();
       saveLocalState();
       renderEvents();
       syncDocToFirestore(ev);
@@ -1153,6 +1206,8 @@
 
       const targets = normalizeState(state).events.filter((ev) => !isItemDeleted(ev) && isEventFinished(ev) && !ev.archivedBy);
       for (const ev of targets) {
+        ev.completed = true;
+        ev.reminded = true;
         ev.archived = true;
         ev.archivedBy = `主機 23:30 自動歸檔（${getDisplayDeviceName()}）`;
       }
@@ -1165,8 +1220,10 @@
     }
 
     window.snoozeEventById = async (eventId) => {
-      const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
-      if (!ev || isItemDeleted(ev) || isEventFinished(ev)) return;
+      const targetId = String(eventId || "");
+      const ev = normalizeState(state).events.find((x) => String(x.id) === targetId);
+      if (isEventSuppressedForAlarm(ev)) return;
+      forgetCompletedId(targetId);
       const base = new Date(ev.dateTime);
       const next = isNaN(base.getTime()) ? new Date(Date.now() + 5 * 60 * 1000) : new Date(base.getTime() + 5 * 60 * 1000);
       ev.dateTime = formatLocalDateTime(next);
@@ -1177,15 +1234,15 @@
       ev.archivedBy = "";
       ev.acks = {};
       ev.snoozedBy = `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}）`;
-      if (activeAlarmId === eventId) closeAlarmModal();
+      if (String(activeAlarmId) === targetId) closeAlarmModal();
       saveLocalState();
       renderEvents();
       await syncDocToFirestore(ev);
     };
 
     function triggerAlarm(ev, shouldPlaySound = true) {
-      if (isHostDevice() || !ev || isItemDeleted(ev) || isEventFinished(ev) || isEventArchived(ev)) return;
-      activeAlarmId = ev.id;
+      if (isHostDevice() || isEventSuppressedForAlarm(ev)) return;
+      activeAlarmId = String(ev.id);
       document.getElementById("alarmOverlay").classList.remove("hidden");
       refreshActiveAlarmOverlay();
       if (shouldPlaySound && soundEnabled) playMelodyChime();
@@ -1198,7 +1255,7 @@
       const now = Date.now();
       const sorted = [...normalizeState(state).events].sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
       for (const ev of sorted) {
-        if (isItemDeleted(ev) || isEventFinished(ev) || isEventArchived(ev)) continue;
+        if (isEventSuppressedForAlarm(ev)) continue;
         const target = new Date(ev.dateTime).getTime();
         if (isNaN(target)) continue;
         const elapsed = now - target;
@@ -1225,14 +1282,14 @@
       const now = Date.now();
       let hasDue = false;
       for (const ev of state.events) {
-        if (isItemDeleted(ev) || isEventFinished(ev) || isEventArchived(ev)) continue;
+        if (isEventSuppressedForAlarm(ev)) continue;
         const target = new Date(ev.dateTime).getTime();
         if (!isNaN(target) && now >= target) hasDue = true;
         if (isHostDevice() || ev.reminded) continue;
         if (!isNaN(target) && now >= target && now - target < 5 * 60 * 1000) {
           if (!(await verifyEventStillActiveInFirestore(ev.id))) { renderEvents(); return; }
-          const freshEv = state.events.find((x) => String(x.id) === String(ev.id));
-          if (!freshEv || isItemDeleted(freshEv) || isEventFinished(freshEv) || isEventArchived(freshEv)) { renderEvents(); return; }
+          const freshEv = normalizeState(state).events.find((x) => String(x.id) === String(ev.id));
+          if (isEventSuppressedForAlarm(freshEv)) { renderEvents(); return; }
           freshEv.reminded = true;
           saveLocalState();
           renderEvents();
@@ -1261,7 +1318,7 @@
 
     async function syncDocToFirestore(item) {
       if (!db || !item || !item.id || isItemDeleted(item)) return;
-      try { await db.collection(getCollectionName()).doc(item.id).set(item, { merge: true }); }
+      try { await db.collection(getCollectionName()).doc(String(item.id)).set(item, { merge: true }); }
       catch (err) { console.error("寫入 Firestore 失敗：", err); }
     }
 
@@ -1269,13 +1326,13 @@
       if (!db || !id) return;
       const colRef = db.collection(getCollectionName());
       try {
-        await colRef.doc(id).set({
+        await colRef.doc(String(id)).set({
           id: String(id), type: itemType || "event", deleted: true,
           deletedAt: new Date().toISOString(),
           deletedBy: `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}）`
         }, { merge: true });
       } catch (err) {
-        try { await colRef.doc(id).delete(); } catch (e) {}
+        try { await colRef.doc(String(id)).delete(); } catch (e) {}
       }
     }
 
@@ -1319,30 +1376,34 @@
     }
 
     async function verifyEventStillActiveInFirestore(eventId) {
-      if (!db || !eventId) return !isItemDeleted(eventId);
+      const targetId = String(eventId || "");
+      if (!targetId) return false;
+      if (isItemDeleted(targetId) || Boolean(completedIdsMap[targetId])) return false;
+      if (!db) return true;
       try {
-        const snap = await db.collection(getCollectionName()).doc(String(eventId)).get({ source: "server" });
+        const snap = await db.collection(getCollectionName()).doc(targetId).get({ source: "server" });
         if (!snap.exists) {
-          rememberDeletedId(eventId);
-          state.events = state.events.filter((x) => String(x.id) !== String(eventId));
+          rememberDeletedId(targetId);
+          state.events = state.events.filter((x) => String(x.id) !== targetId);
           saveLocalState();
           return false;
         }
         const data = snap.data() || {};
         if (data.deleted === true) {
-          rememberDeletedId(eventId);
-          state.events = state.events.filter((x) => String(x.id) !== String(eventId));
+          rememberDeletedId(targetId);
+          state.events = state.events.filter((x) => String(x.id) !== targetId);
           saveLocalState();
           return false;
         }
         if (data.completed === true || data.archived === true) {
-          const idx = state.events.findIndex((x) => String(x.id) === String(eventId));
-          if (idx >= 0) { state.events[idx] = normalizeEventItem({ ...data, id: String(eventId) }); saveLocalState(); }
+          rememberCompletedId(targetId);
+          const idx = state.events.findIndex((x) => String(x.id) === targetId);
+          if (idx >= 0) { state.events[idx] = normalizeEventItem({ ...data, id: targetId }); saveLocalState(); }
           return false;
         }
         return true;
       } catch (err) {
-        return !isItemDeleted(eventId);
+        return !isItemDeleted(targetId) && !Boolean(completedIdsMap[targetId]);
       }
     }
 
