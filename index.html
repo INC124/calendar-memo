@@ -253,7 +253,7 @@
 
     .time-row select { width: auto; padding: 5px 8px; font-size: 15px; background: #f8fafc; }
 
-    /* 單張放大機場翻頁牌槽區 */
+    /* 雙層機場翻頁牌槽區 */
     .board-card {
       flex: 1 1 auto;
       min-height: 0;
@@ -291,7 +291,7 @@
       flex: 1 1 auto;
       min-height: 220px;
       position: relative;
-      perspective: 1250px;
+      perspective: 1300px;
       overflow: hidden;
       padding: 14px;
       background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 50%, #e2e8f0 100%);
@@ -314,10 +314,11 @@
       box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
       transform-style: preserve-3d;
       transform-origin: center top;
-      animation: flapFlipIn 0.5s cubic-bezier(0.22, 1, 0.36, 1);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
 
     /* 機場翻頁牌中央水平折疊線 */
@@ -338,14 +339,42 @@
       background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 49%, #bbf7d0 50%, #dcfce7 100%);
     }
 
+    .flap-card.flap-out {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      width: calc(100% - 28px);
+      min-height: calc(100% - 28px);
+      z-index: 4;
+      pointer-events: none;
+      animation: flapFlipOut 0.28s cubic-bezier(0.32, 0, 0.67, 0) forwards;
+    }
+
+    .flap-card.flap-in {
+      z-index: 2;
+      animation: flapFlipIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes flapFlipOut {
+      0% {
+        opacity: 1;
+        transform: translateY(0) rotateX(0deg) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(10px) rotateX(78deg) scale(0.97);
+      }
+    }
+
     @keyframes flapFlipIn {
       0% {
-        opacity: 0.45;
-        transform: translateY(-6px) rotateX(-78deg) scale(0.97);
+        opacity: 0.35;
+        transform: translateY(-8px) rotateX(-78deg) scale(0.97);
       }
-      60% {
+      65% {
         opacity: 1;
-        transform: translateY(1px) rotateX(10deg) scale(1);
+        transform: translateY(1px) rotateX(8deg) scale(1);
       }
       100% {
         opacity: 1;
@@ -370,9 +399,9 @@
       z-index: 3;
     }
 
-    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding-right: 88px; }
-    .item-title { font-weight: 800; font-size: 22px; line-height: 1.3; }
-    .item-meta { font-size: 17px; color: #334155; margin-top: 6px; line-height: 1.45; font-weight: 600; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding-right: 92px; }
+    .item-title { font-weight: 800; font-size: 22px; line-height: 1.3; word-break: break-word; }
+    .item-meta { font-size: 17px; color: #334155; margin-top: 6px; line-height: 1.45; font-weight: 600; word-break: break-word; }
     .item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
     .host-archive-bar {
@@ -428,6 +457,110 @@
       font-size: 15px;
       color: #334155;
       text-align: left;
+    }
+
+    /* iPhone / 窄螢幕專屬配置優化 */
+    @media (max-width: 600px) {
+      html, body { font-size: 15px; }
+
+      header {
+        padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+      }
+      header h1 { font-size: 18px; }
+
+      main {
+        padding: 8px 10px 10px;
+      }
+
+      section { gap: 8px; }
+
+      .card {
+        border-radius: 14px;
+        padding: 11px 12px;
+      }
+
+      .card h2 { font-size: 17px; margin-bottom: 6px; }
+
+      .board-toolbar {
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .board-controls { gap: 6px; }
+
+      .card-counter {
+        font-size: 13px;
+        padding: 3px 9px;
+      }
+
+      button.small {
+        padding: 5px 9px;
+        font-size: 13px;
+      }
+
+      .single-flap-stage {
+        min-height: 180px;
+        padding: 10px;
+        border-radius: 12px;
+        align-items: flex-start;
+        overflow-y: auto;
+      }
+
+      .flap-card {
+        min-height: auto;
+        padding: 14px 14px 16px;
+        border-radius: 12px;
+        justify-content: flex-start;
+      }
+
+      .flap-card.flap-out {
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        width: calc(100% - 20px);
+        min-height: auto;
+      }
+
+      .completed-stamp {
+        top: 10px;
+        right: 10px;
+        padding: 2px 8px;
+        font-size: 13px;
+        letter-spacing: 1px;
+        border-width: 2px;
+      }
+
+      .item-top {
+        padding-right: 68px;
+      }
+
+      .item-title {
+        font-size: 18px;
+        line-height: 1.3;
+      }
+
+      .item-meta {
+        font-size: 14.5px;
+        margin-top: 5px;
+        line-height: 1.4;
+      }
+
+      .ack-badge {
+        margin-top: 8px;
+        padding: 5px 10px;
+        font-size: 13.5px;
+        line-height: 1.4;
+      }
+
+      .item-actions {
+        margin-top: 12px;
+        gap: 8px;
+      }
+
+      .tab-btn {
+        padding: 9px 4px;
+        font-size: 13px;
+      }
     }
   </style>
 </head>
@@ -635,7 +768,8 @@
     const AUTO_ARCHIVE_DATE_KEY = "calendar_memo_last_auto_archive_date_v1";
     const LONG_PRESS_MS = 600;
     const REPEAT_REMIND_INTERVAL_MS = 2 * 60 * 1000;
-    const CONTINUOUS_FLIP_INTERVAL_MS = 600;
+    const CONTINUOUS_FLIP_INTERVAL_MS = 620;
+    const FLIP_OUT_MS = 260;
 
     let deviceInfo = loadOrCreateDeviceInfo();
     let deletedIdsMap = loadIdMap(DELETED_IDS_KEY);
@@ -655,6 +789,16 @@
     const cardIndexByList = {
       active: 0,
       completed: 0
+    };
+
+    const flipLockByList = {
+      active: false,
+      completed: false
+    };
+
+    const flipUnlockTimerByList = {
+      active: null,
+      completed: null
     };
 
     let holdDelayTimer = null;
@@ -1135,17 +1279,38 @@
       return normalized.filter((ev) => !isEventArchived(ev)).sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
     }
 
-    function stepCardIndex(listKey, delta) {
+    function stepCardIndex(listKey, delta, withDoubleFlap = true) {
+      if (withDoubleFlap && flipLockByList[listKey]) return;
+
       const items = getSortedEventsByListKey(listKey);
       if (!items.length) {
         cardIndexByList[listKey] = 0;
-        renderEvents();
+        renderEvents(null);
         return;
       }
+
       const len = items.length;
       const cur = ((cardIndexByList[listKey] % len) + len) % len;
-      cardIndexByList[listKey] = (cur + delta + len) % len;
-      renderEvents();
+      const nextIdx = (cur + delta + len) % len;
+      cardIndexByList[listKey] = nextIdx;
+
+      if (!withDoubleFlap || len <= 1) {
+        renderEvents(null);
+        return;
+      }
+
+      flipLockByList[listKey] = true;
+      if (flipUnlockTimerByList[listKey]) {
+        clearTimeout(flipUnlockTimerByList[listKey]);
+        flipUnlockTimerByList[listKey] = null;
+      }
+
+      renderEvents({ [listKey]: true });
+
+      flipUnlockTimerByList[listKey] = setTimeout(() => {
+        flipUnlockTimerByList[listKey] = null;
+        flipLockByList[listKey] = false;
+      }, FLIP_OUT_MS + 240);
     }
 
     function stopContinuousFlip() {
@@ -1173,15 +1338,16 @@
         triggeredByPointerHold = true;
         holdActiveListKey = listKey;
         btn.classList.add("is-holding");
-        stepCardIndex(listKey, 1);
+        stepCardIndex(listKey, 1, true);
 
         holdDelayTimer = setTimeout(() => {
           holdDelayTimer = null;
           if (holdActiveListKey !== listKey) return;
           holdRepeatTimer = setInterval(() => {
-            stepCardIndex(listKey, 1);
+            flipLockByList[listKey] = false;
+            stepCardIndex(listKey, 1, true);
           }, CONTINUOUS_FLIP_INTERVAL_MS);
-        }, 280);
+        }, 360);
       });
 
       btn.addEventListener("click", (e) => {
@@ -1190,7 +1356,7 @@
           e.preventDefault();
           return;
         }
-        stepCardIndex(listKey, 1);
+        stepCardIndex(listKey, 1, true);
       });
 
       btn.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -1200,7 +1366,7 @@
     window.addEventListener("pointercancel", stopContinuousFlip);
     window.addEventListener("blur", stopContinuousFlip);
 
-    function buildEventCardHtml(ev, isArchivedTab) {
+    function buildEventCardHtml(ev, isArchivedTab, extraClass = "") {
       const finished = isEventFinished(ev);
       const due = isEventDue(ev);
       const alreadyAcked = Boolean(ev.acks && ev.acks[deviceInfo.id]);
@@ -1229,8 +1395,12 @@
         ? `<div class="host-archive-bar"><button class="small archive-btn" type="button" onclick="window.archiveEventById('${ev.id}')">📦 歸檔</button></div>`
         : "";
 
+      const clsList = ["flap-card"];
+      if (finished) clsList.push("is-completed");
+      if (extraClass) clsList.push(extraClass);
+
       return `
-        <div class="flap-card ${finished ? "is-completed" : ""}" data-event-id="${escapeHtml(ev.id)}">
+        <div class="${clsList.join(" ")}" data-event-id="${escapeHtml(ev.id)}">
           ${finished ? `<div class="completed-stamp">完成</div>` : ""}
           <div class="item-top">
             <div>
@@ -1252,7 +1422,29 @@
       `;
     }
 
-    function renderEvents() {
+    function updateStageWithDoubleFlap(stageEl, currentCardEl, nextItem, isArchivedTab, shouldAnimateOut) {
+      const nextHtml = buildEventCardHtml(nextItem, isArchivedTab, shouldAnimateOut ? "flap-in" : "");
+
+      if (!shouldAnimateOut || !currentCardEl || !currentCardEl.parentElement) {
+        stageEl.innerHTML = nextHtml;
+        return;
+      }
+
+      const outClone = currentCardEl.cloneNode(true);
+      outClone.classList.remove("flap-in");
+      outClone.classList.add("flap-out");
+
+      stageEl.innerHTML = nextHtml;
+      stageEl.appendChild(outClone);
+
+      setTimeout(() => {
+        if (outClone && outClone.parentElement) {
+          outClone.parentElement.removeChild(outClone);
+        }
+      }, FLIP_OUT_MS + 40);
+    }
+
+    function renderEvents(animateOutMap = null) {
       state = normalizeState(state);
       const active = getSortedEventsByListKey("active");
       const archived = getSortedEventsByListKey("completed");
@@ -1262,6 +1454,9 @@
       const eventListEl = document.getElementById("eventList");
       const completedListEl = document.getElementById("completedEventList");
 
+      const prevActiveCard = eventListEl.querySelector(".flap-card:not(.flap-out)");
+      const prevCompletedCard = completedListEl.querySelector(".flap-card:not(.flap-out)");
+
       if (!active.length) {
         cardIndexByList.active = 0;
         activeCounterEl.textContent = "0 / 0";
@@ -1270,7 +1465,13 @@
         const idx = ((cardIndexByList.active % active.length) + active.length) % active.length;
         cardIndexByList.active = idx;
         activeCounterEl.textContent = `${idx + 1} / ${active.length}`;
-        eventListEl.innerHTML = buildEventCardHtml(active[idx], false);
+        updateStageWithDoubleFlap(
+          eventListEl,
+          prevActiveCard,
+          active[idx],
+          false,
+          Boolean(animateOutMap && animateOutMap.active)
+        );
       }
 
       if (!archived.length) {
@@ -1281,7 +1482,13 @@
         const cIdx = ((cardIndexByList.completed % archived.length) + archived.length) % archived.length;
         cardIndexByList.completed = cIdx;
         completedCounterEl.textContent = `${cIdx + 1} / ${archived.length}`;
-        completedListEl.innerHTML = buildEventCardHtml(archived[cIdx], true);
+        updateStageWithDoubleFlap(
+          completedListEl,
+          prevCompletedCard,
+          archived[cIdx],
+          true,
+          Boolean(animateOutMap && animateOutMap.completed)
+        );
       }
     }
 
@@ -1541,8 +1748,8 @@
       if (!isHostDevice() && activeAlarmId) window.completeEventById(activeAlarmId);
     });
 
-    document.getElementById("btnPrevActiveCard").addEventListener("click", () => stepCardIndex("active", -1));
-    document.getElementById("btnPrevCompletedCard").addEventListener("click", () => stepCardIndex("completed", -1));
+    document.getElementById("btnPrevActiveCard").addEventListener("click", () => stepCardIndex("active", -1, true));
+    document.getElementById("btnPrevCompletedCard").addEventListener("click", () => stepCardIndex("completed", -1, true));
     bindFlipTriggerButton("btnFlipActiveCard", "active");
     bindFlipTriggerButton("btnFlipCompletedCard", "completed");
 
