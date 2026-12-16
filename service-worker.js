@@ -10,7 +10,8 @@ self.addEventListener("push", (event) => {
   let data = {
     title: "預約提醒",
     body: "您有一筆預約時間到了",
-    url: "./"
+    url: "./",
+    tag: "calendar-memo-reminder"
   };
 
   if (event.data) {
@@ -19,7 +20,8 @@ self.addEventListener("push", (event) => {
       data = {
         title: parsed.title || data.title,
         body: parsed.body || data.body,
-        url: parsed.url || data.url
+        url: parsed.url || data.url,
+        tag: parsed.tag || data.tag
       };
     } catch (e) {
       data.body = event.data.text() || data.body;
@@ -29,7 +31,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      tag: "calendar-memo-reminder",
+      tag: data.tag,
       renotify: true,
       data: { url: data.url }
     })
