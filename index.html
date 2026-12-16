@@ -15,57 +15,60 @@
 
   <style>
     :root {
-      --bg: #f8fafc;
+      --bg: #eef2f6;
       --card: #ffffff;
       --text: #0f172a;
       --muted: #64748b;
       --primary: #2563eb;
       --primary-weak: #eff6ff;
       --danger: #dc2626;
-      --border: #e2e8f0;
+      --border: #cbd5e1;
       --picker-bg: #eef2ff;
       --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-      --stack-peek: 48px;
+      --flap-peek: 42px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-    body {
+    html, body {
       margin: 0;
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: calc(84px + env(safe-area-inset-bottom));
-      font-size: 16px;
-      line-height: 1.5;
+      font-size: 15px;
+      line-height: 1.4;
+      display: flex;
+      flex-direction: column;
     }
 
     header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: rgba(255, 255, 255, 0.94);
+      flex: 0 0 auto;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
 
-    header h1 { margin: 0; font-size: 19px; font-weight: 700; }
+    header h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: 0.5px; }
     .header-actions { display: flex; align-items: center; gap: 8px; }
 
     button {
       font-family: inherit;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
-      padding: 8px 12px;
+      padding: 7px 11px;
       cursor: pointer;
     }
 
@@ -98,23 +101,41 @@
     button.success-soft { background: #dcfce7; border-color: #86efac; color: #166534; }
     button.archive-btn { background: #2563eb; border-color: #2563eb; color: #fff; }
     button.danger { background: #fef2f2; border-color: #fecaca; color: var(--danger); }
-    button.small { padding: 6px 10px; font-size: 13px; }
+    button.small { padding: 5px 9px; font-size: 13px; }
     button.alarm-on { background: #dcfce7; border-color: #86efac; color: #166534; }
     button.alarm-off { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 
-    main { max-width: 720px; margin: 0 auto; padding: 14px 16px; }
+    main {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 10px 14px 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    section {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 14px;
-      margin-bottom: 14px;
+      padding: 11px 13px;
       box-shadow: var(--shadow);
     }
 
-    .card h2 { margin: 0 0 10px; font-size: 17px; }
-    .muted { color: var(--muted); font-size: 14px; }
+    .card h2 { margin: 0 0 6px; font-size: 16px; }
+    .muted { color: var(--muted); font-size: 13px; }
 
     .status-badge {
       display: inline-block;
@@ -131,47 +152,52 @@
     .ack-badge {
       display: inline-block;
       margin-top: 6px;
-      padding: 4px 10px;
+      padding: 3px 9px;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       background: #f0fdf4;
       border: 1px solid #bbf7d0;
       color: #166534;
     }
 
-    .form-group { margin-bottom: 12px; position: relative; }
-    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .form-group { margin-bottom: 8px; position: relative; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 3px; }
 
     input, select, textarea {
       width: 100%;
       font-family: inherit;
-      font-size: 16px;
-      padding: 10px 12px;
+      font-size: 15px;
+      padding: 7px 10px;
       border: 1px solid var(--border);
       border-radius: 10px;
       background: #fff;
       color: var(--text);
     }
 
-    textarea { min-height: 76px; resize: vertical; }
+    textarea { min-height: 46px; max-height: 62px; resize: none; }
     .dt-row { display: flex; gap: 8px; align-items: center; }
     .dt-row input { flex: 1; }
 
     .dt-picker-panel {
-      margin-top: 8px;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      z-index: 60;
+      margin-top: 6px;
       background: var(--picker-bg);
       border: 1px solid #c7d2fe;
       border-radius: 14px;
       padding: 12px;
-      box-shadow: 0 10px 24px rgba(30, 41, 59, 0.14);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.24);
     }
 
     .dt-picker-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       font-weight: 700;
       color: #1e293b;
     }
@@ -181,18 +207,18 @@
       grid-template-columns: repeat(7, 1fr);
       gap: 4px;
       text-align: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
-    .cal-dow { font-size: 12px; font-weight: 700; color: #475569; padding: 4px 0; }
+    .cal-dow { font-size: 12px; font-weight: 700; color: #475569; padding: 3px 0; }
 
     .cal-day {
       border: 1px solid #dbeafe;
       background: #fff;
       color: #0f172a;
       border-radius: 8px;
-      padding: 6px 0;
-      font-size: 14px;
+      padding: 5px 0;
+      font-size: 13px;
       font-weight: 600;
     }
 
@@ -206,94 +232,134 @@
       background: #fff;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
-      padding: 8px 10px;
-      margin-bottom: 10px;
+      padding: 6px 10px;
+      margin-bottom: 8px;
     }
 
-    .time-row select { width: auto; padding: 6px 8px; font-size: 15px; background: #f8fafc; }
+    .time-row select { width: auto; padding: 5px 8px; font-size: 14px; background: #f8fafc; }
 
-    /* 頁籤重疊排列容器 */
-    .card-stack {
-      position: relative;
-      padding: 8px 2px 24px;
-      touch-action: pan-y;
+    /* 翻頁牌槽區（固定不拉長整頁卷軸） */
+    .board-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
 
-    .item-row {
+    .split-flap-stage {
+      flex: 1 1 auto;
+      min-height: 150px;
       position: relative;
+      perspective: 1100px;
+      overflow: hidden;
+      padding: 10px 6px 12px;
+      background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 50%, #e2e8f0 100%);
       border: 1px solid #cbd5e1;
-      border-top: 2px solid #93c5fd;
-      border-radius: 14px 14px 12px 12px;
-      padding: 9px 14px;
-      margin-bottom: 0;
-      background: #ffffff;
-      box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.05), 0 6px 16px rgba(15, 23, 42, 0.08);
-      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      border-radius: 12px;
+      touch-action: none;
+    }
+
+    .flap-card {
+      position: relative;
+      border: 1px solid #94a3b8;
+      border-top: 2px solid #60a5fa;
+      border-radius: 12px;
+      padding: 8px 12px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 49%, #e2e8f0 50%, #f1f5f9 100%);
+      box-shadow: 0 -2px 6px rgba(15, 23, 42, 0.08), 0 6px 14px rgba(15, 23, 42, 0.14);
+      transform-style: preserve-3d;
       transform-origin: center top;
+      transition: transform 0.22s cubic-bezier(0.2, 0.85, 0.3, 1.05), box-shadow 0.22s ease, border-color 0.2s ease, filter 0.2s ease;
     }
 
-    .card-stack .item-row:not(:first-child) {
-      margin-top: calc(var(--stack-peek) * -1);
+    /* 機場翻頁牌中央水平折疊線 */
+    .flap-card::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1px;
+      background: rgba(15, 23, 42, 0.16);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+      pointer-events: none;
     }
 
-    .item-row.is-completed {
-      background: #f8fafc;
-      border-top-color: #86efac;
+    .split-flap-stage .flap-card:not(:first-child) {
+      margin-top: calc(var(--flap-peek) * -1);
     }
 
-    /* 滑鼠滑過或手指停住的那張卡片：浮到最上層並放大 */
-    .item-row.is-focused {
-      z-index: 30 !important;
-      transform: translateY(-6px) scale(1.03);
-      border-color: #2563eb;
+    .flap-card:not(.is-flipped) {
+      filter: brightness(0.97);
+    }
+
+    .flap-card.is-completed {
+      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 49%, #bbf7d0 50%, #dcfce7 100%);
+      border-top-color: #4ade80;
+    }
+
+    /* 滑到哪一張，哪一張翻到最上面 */
+    .flap-card.is-flipped {
+      z-index: 40 !important;
+      filter: none;
+      transform: translateY(-4px) translateZ(26px) rotateX(0deg) scale(1.03);
+      border-color: #1d4ed8;
       border-top-width: 3px;
-      background: #ffffff;
-      box-shadow: 0 14px 30px rgba(37, 99, 235, 0.18), 0 4px 12px rgba(15, 23, 42, 0.12);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 49%, #eef2ff 50%, #f8fafc 100%);
+      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.28), 0 4px 12px rgba(37, 99, 235, 0.22);
+      animation: flapFlipIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .item-row.is-completed.is-focused {
-      border-color: #16a34a;
-      background: #f0fdf4;
-      box-shadow: 0 14px 30px rgba(22, 163, 74, 0.16), 0 4px 12px rgba(15, 23, 42, 0.1);
+    .flap-card.is-completed.is-flipped {
+      border-color: #15803d;
+      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 49%, #bbf7d0 50%, #dcfce7 100%);
+      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.24), 0 4px 12px rgba(21, 128, 61, 0.2);
+    }
+
+    @keyframes flapFlipIn {
+      0% {
+        transform: translateY(4px) translateZ(6px) rotateX(-24deg) scale(0.99);
+      }
+      100% {
+        transform: translateY(-4px) translateZ(26px) rotateX(0deg) scale(1.03);
+      }
     }
 
     .completed-stamp {
       position: absolute;
-      top: 8px;
+      top: 7px;
       right: 12px;
-      padding: 2px 10px;
+      padding: 1px 9px;
       border: 2px solid #dc2626;
       border-radius: 6px;
       color: #dc2626;
-      background: rgba(254, 242, 242, 0.94);
-      font-size: 14px;
+      background: rgba(254, 242, 242, 0.95);
+      font-size: 13px;
       font-weight: 800;
       letter-spacing: 2px;
       transform: rotate(8deg);
       pointer-events: none;
-      z-index: 2;
+      z-index: 3;
     }
 
-    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding-right: 68px; }
-    .item-title { font-weight: 700; font-size: 16px; line-height: 1.3; }
-    .item-meta { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
-    .item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding-right: 66px; }
+    .item-title { font-weight: 800; font-size: 15px; line-height: 1.25; }
+    .item-meta { font-size: 12px; color: #334155; margin-top: 2px; line-height: 1.3; font-weight: 600; }
+    .item-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
     .host-archive-bar {
-      margin-top: 8px;
-      padding-top: 8px;
+      margin-top: 6px;
+      padding-top: 6px;
       border-top: 1px dashed var(--border);
       display: flex;
       justify-content: flex-end;
     }
 
     .tab-bar {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 40;
-      background: rgba(255, 255, 255, 0.96);
+      flex: 0 0 auto;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.98);
       backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
       display: grid;
@@ -301,7 +367,7 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
 
-    .tab-btn { border: none; border-radius: 0; background: transparent; padding: 10px 4px; font-size: 13px; color: var(--muted); }
+    .tab-btn { border: none; border-radius: 0; background: transparent; padding: 9px 4px; font-size: 13px; color: var(--muted); }
     .tab-btn.active { color: var(--primary); background: var(--primary-weak); }
     .hidden { display: none !important; }
 
@@ -382,7 +448,7 @@
               </div>
             </div>
           </div>
-          <div class="form-group">
+          <div class="form-group" style="margin-bottom:8px;">
             <label for="evNote">備註記事</label>
             <textarea id="evNote" placeholder="例如：帶健保卡、提早 10 分鐘出門..."></textarea>
           </div>
@@ -390,24 +456,24 @@
         </form>
       </div>
 
-      <div class="card">
-        <h2>預約清單</h2>
-        <p class="muted" style="margin-top:-4px; margin-bottom:10px;">卡片採頁籤重疊排列；滑鼠移過或手指滑動停住時，該張卡片會浮到最上層並放大。</p>
-        <div id="eventList"></div>
+      <div class="card board-card">
+        <h2>預約翻頁牌</h2>
+        <p class="muted" style="margin-top:-2px; margin-bottom:6px;">滑鼠移過、手指滑動或滾輪滑到哪裡，該張翻頁牌就翻到最上面（整頁固定無卷軸）。</p>
+        <div id="eventList" class="split-flap-stage"></div>
       </div>
     </section>
 
     <!-- 分頁 2：已完成約會 -->
     <section id="tab-completed" class="hidden">
-      <div class="card">
-        <h2>已完成約會</h2>
-        <p class="muted">已完成的約會會直接移入這裡（並自動停止提醒），由主機保存與執行每日 23:30 自動歸檔紀錄。</p>
-        <div id="completedEventList"></div>
+      <div class="card board-card">
+        <h2>已完成約會翻頁牌</h2>
+        <p class="muted" style="margin-top:-2px; margin-bottom:6px;">已完成的約會會移入這裡（並自動停止提醒），滑過或滑動可翻到最上面查看。</p>
+        <div id="completedEventList" class="split-flap-stage"></div>
       </div>
     </section>
 
     <!-- 分頁 3：提醒與同步 -->
-    <section id="tab-settings" class="hidden">
+    <section id="tab-settings" class="hidden" style="overflow-y:auto;">
       <div class="card">
         <h2>本機裝置身分設定</h2>
         <p class="muted">電腦／主機僅顯示紀錄與執行歸檔（不可刪除預約、不建檔、不響鈴、不跳提醒）；手機／平板可建預約、刪除預約與接收提醒。</p>
@@ -548,7 +614,7 @@
     let touchStartY = 0;
     let touchMovedDistance = 0;
 
-    const focusedCardByContainer = {
+    const flippedCardByContainer = {
       eventList: null,
       completedEventList: null
     };
@@ -1019,52 +1085,88 @@
       if (targetId) window.deleteEvent(targetId);
     });
 
-    function setFocusedCardInContainer(containerId, targetCardEl) {
+    // 機場翻頁牌：滑鼠／手指／滾輪滑到哪一張，哪一張翻到最上面
+    function setFlippedCardInContainer(containerId, targetCardEl) {
       const container = document.getElementById(containerId);
       if (!container) return;
-      const cards = Array.from(container.querySelectorAll(".item-row"));
+      const cards = Array.from(container.querySelectorAll(".flap-card"));
       if (!cards.length) return;
 
       const resolvedCard = targetCardEl && container.contains(targetCardEl)
         ? targetCardEl
-        : (focusedCardByContainer[containerId] && container.contains(focusedCardByContainer[containerId])
-            ? focusedCardByContainer[containerId]
+        : (flippedCardByContainer[containerId] && container.contains(flippedCardByContainer[containerId])
+            ? flippedCardByContainer[containerId]
             : cards[0]);
 
-      focusedCardByContainer[containerId] = resolvedCard;
+      const prevCard = flippedCardByContainer[containerId];
+      flippedCardByContainer[containerId] = resolvedCard;
 
       cards.forEach((card, idx) => {
-        const isFocused = card === resolvedCard;
-        card.classList.toggle("is-focused", isFocused);
-        card.style.zIndex = isFocused ? "30" : String(idx + 1);
+        const isFlipped = card === resolvedCard;
+        if (isFlipped && prevCard !== resolvedCard) {
+          card.classList.remove("is-flipped");
+          void card.offsetWidth;
+        }
+        card.classList.toggle("is-flipped", isFlipped);
+        card.style.zIndex = isFlipped ? "40" : String(idx + 1);
       });
     }
 
-    function bindCardStackInteractions(containerId) {
+    function selectCardByClientY(containerId, clientY) {
       const container = document.getElementById(containerId);
       if (!container) return;
-      const cards = Array.from(container.querySelectorAll(".item-row"));
+      const cards = Array.from(container.querySelectorAll(".flap-card"));
       if (!cards.length) return;
 
-      setFocusedCardInContainer(containerId, focusedCardByContainer[containerId] || cards[0]);
+      let chosen = cards[0];
+      let minDist = Infinity;
+      for (const card of cards) {
+        const rect = card.getBoundingClientRect();
+        const topEdge = rect.top + Math.min(rect.height * 0.5, 22);
+        const dist = Math.abs(clientY - topEdge);
+        if (dist < minDist) {
+          minDist = dist;
+          chosen = card;
+        }
+      }
+      setFlippedCardInContainer(containerId, chosen);
+    }
+
+    function bindSplitFlapInteractions(containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const cards = Array.from(container.querySelectorAll(".flap-card"));
+      if (!cards.length) return;
+
+      setFlippedCardInContainer(containerId, flippedCardByContainer[containerId] || cards[0]);
 
       cards.forEach((card) => {
         card.addEventListener("pointerenter", (e) => {
           if (e.pointerType === "mouse") {
-            setFocusedCardInContainer(containerId, card);
+            setFlippedCardInContainer(containerId, card);
           }
         });
         card.addEventListener("pointermove", (e) => {
           if (e.pointerType === "mouse") {
-            setFocusedCardInContainer(containerId, card);
+            setFlippedCardInContainer(containerId, card);
           }
         });
         card.addEventListener("pointerdown", (e) => {
           touchStartY = e.clientY || 0;
           touchMovedDistance = 0;
-          setFocusedCardInContainer(containerId, card);
+          setFlippedCardInContainer(containerId, card);
         });
       });
+
+      container.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const currentIdx = Math.max(0, cards.indexOf(flippedCardByContainer[containerId] || cards[0]));
+        const delta = e.deltaY > 0 ? 1 : (e.deltaY < 0 ? -1 : 0);
+        if (delta !== 0) {
+          const nextIdx = Math.max(0, Math.min(cards.length - 1, currentIdx + delta));
+          setFlippedCardInContainer(containerId, cards[nextIdx]);
+        }
+      }, { passive: false });
 
       container.addEventListener("touchmove", (e) => {
         if (!e.touches || !e.touches.length) return;
@@ -1073,11 +1175,7 @@
           touchMovedDistance = Math.max(touchMovedDistance, Math.abs((t.clientY || 0) - touchStartY));
           if (touchMovedDistance > 10) clearLongPressTimer();
         }
-        const hitEl = document.elementFromPoint(t.clientX, t.clientY);
-        const hitCard = hitEl ? hitEl.closest(".item-row") : null;
-        if (hitCard && container.contains(hitCard)) {
-          setFocusedCardInContainer(containerId, hitCard);
-        }
+        selectCardByClientY(containerId, t.clientY);
       }, { passive: true });
 
       container.addEventListener("touchend", () => {
@@ -1118,7 +1216,7 @@
         : "";
 
       return `
-        <div class="item-row ${finished ? "is-completed" : ""}" data-event-id="${escapeHtml(ev.id)}">
+        <div class="flap-card ${finished ? "is-completed" : ""}" data-event-id="${escapeHtml(ev.id)}">
           ${finished ? `<div class="completed-stamp">完成</div>` : ""}
           <div class="item-top">
             <div>
@@ -1146,19 +1244,17 @@
       const archived = state.events.filter((ev) => isEventArchived(ev)).sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
 
       const eventListEl = document.getElementById("eventList");
-      eventListEl.classList.toggle("card-stack", active.length > 1);
       eventListEl.innerHTML = active.length
         ? active.map((ev) => buildEventCardHtml(ev, false)).join("")
         : `<p class="muted">目前還沒有進行中的預約提醒。</p>`;
 
       const completedListEl = document.getElementById("completedEventList");
-      completedListEl.classList.toggle("card-stack", archived.length > 1);
       completedListEl.innerHTML = archived.length
         ? archived.map((ev) => buildEventCardHtml(ev, true)).join("")
         : `<p class="muted">目前還沒有已完成約會紀錄。</p>`;
 
-      if (active.length > 1) bindCardStackInteractions("eventList");
-      if (archived.length > 1) bindCardStackInteractions("completedEventList");
+      if (active.length) bindSplitFlapInteractions("eventList");
+      if (archived.length) bindSplitFlapInteractions("completedEventList");
     }
 
     const escapeHtml = (str) => String(str || "")
