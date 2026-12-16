@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>行事曆記事簿</title>
+  <title>行事曆</title>
 
   <!-- PWA 設定 -->
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="記事行事曆" />
+  <meta name="apple-mobile-web-app-title" content="行事曆" />
   <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3652/3652191.png" />
 
   <style>
@@ -263,7 +263,7 @@
       backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       padding-bottom: env(safe-area-inset-bottom);
     }
 
@@ -306,7 +306,7 @@
 </head>
 <body>
   <header>
-    <h1>行事曆記事簿</h1>
+    <h1>行事曆</h1>
     <div class="header-actions">
       <button id="btnManualSync" class="small" type="button" title="立即從雲端重抓最新資料">🔄</button>
       <span id="syncStatus" class="status-badge">本機模式</span>
@@ -371,41 +371,7 @@
       </div>
     </section>
 
-    <!-- 分頁 3：記事本 -->
-    <section id="tab-memo" class="hidden">
-      <div id="clientCreateMemoCard" class="card">
-        <h2>快速記事</h2>
-        <form id="memoForm">
-          <div class="form-group">
-            <label for="memoTitle">記事標題</label>
-            <input id="memoTitle" type="text" placeholder="例如：買降血壓藥或備忘事項" required />
-          </div>
-          <div class="form-group">
-            <label for="memoCategory">分類</label>
-            <select id="memoCategory">
-              <option value="一般">一般</option>
-              <option value="預約備忘">預約備忘</option>
-              <option value="生活">生活</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="memoContent">詳細內容</label>
-            <textarea id="memoContent" placeholder="例如：週一晚上 7 點去上課..."></textarea>
-          </div>
-          <button class="primary" type="submit" style="width:100%;">新增記事</button>
-        </form>
-      </div>
-
-      <div class="card">
-        <h2>我的記事</h2>
-        <div class="form-group">
-          <input id="memoSearch" type="search" placeholder="例如：輸入關鍵字搜尋記事..." />
-        </div>
-        <div id="memoList"></div>
-      </div>
-    </section>
-
-    <!-- 分頁 4：提醒與同步 -->
+    <!-- 分頁 3：提醒與同步 -->
     <section id="tab-settings" class="hidden">
       <div class="card">
         <h2>本機裝置身分設定</h2>
@@ -458,7 +424,7 @@
 
       <div class="card">
         <h2>Firebase Firestore 雲端同步</h2>
-        <p class="muted">貼上 Firebase Web 設定 JSON，讓預約、完成紀錄與記事同步至雲端資料庫。</p>
+        <p class="muted">貼上 Firebase Web 設定 JSON，讓預約與完成紀錄同步至雲端資料庫。</p>
         <div class="form-group">
           <label for="colInput">資料集合名稱（Collection）</label>
           <input id="colInput" type="text" value="calendar_memo_items" />
@@ -475,11 +441,10 @@
     </section>
   </main>
 
-  <!-- 底部四頁籤 -->
+  <!-- 底部三頁籤 -->
   <nav class="tab-bar">
     <button class="tab-btn active" data-tab="calendar" type="button">📅 行事曆</button>
     <button class="tab-btn" data-tab="completed" type="button">✅ 已完成約會</button>
-    <button class="tab-btn" data-tab="memo" type="button">📝 記事本</button>
     <button class="tab-btn" data-tab="settings" type="button">⚙️ 提醒與同步</button>
   </nav>
 
@@ -672,7 +637,6 @@
     function applyHostModeVisibility() {
       const host = isHostDevice();
       document.getElementById("clientCreateEventCard").classList.toggle("hidden", host);
-      document.getElementById("clientCreateMemoCard").classList.toggle("hidden", host);
       document.getElementById("clientSoundCard").classList.toggle("hidden", host);
       document.getElementById("clientPushCard").classList.toggle("hidden", host);
 
@@ -690,7 +654,7 @@
       document.getElementById("deviceTypeSelect").value = deviceInfo.type || "phone";
       const roleText = isHostDevice()
         ? "主機純紀錄模式（僅檢視客端紀錄與歸檔，不可刪除預約、不建檔、不響鈴、不跳提醒）"
-        : "客端模式（可建預約與記事、刪除預約、收提醒、按完成與同步）";
+        : "客端模式（可建預約、刪除預約、收提醒、按完成與同步）";
       document.getElementById("deviceInfoSummary").textContent =
         `目前裝置：${getDeviceTypeIcon(deviceInfo.type)} ${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}｜${roleText}）`;
     }
@@ -801,9 +765,7 @@
       return {
         events: (Array.isArray(rawObj && rawObj.events) ? rawObj.events : [])
           .filter((ev) => !isItemDeleted(ev))
-          .map(normalizeEventItem),
-        memos: (Array.isArray(rawObj && rawObj.memos) ? rawObj.memos : [])
-          .filter((m) => !isItemDeleted(m))
+          .map(normalizeEventItem)
       };
     }
 
@@ -812,7 +774,7 @@
         const raw = localStorage.getItem(LOCAL_KEY) || localStorage.getItem(LEGACY_LOCAL_KEY);
         if (raw) return normalizeState(JSON.parse(raw));
       } catch (e) {}
-      return { events: [], memos: [] };
+      return { events: [] };
     }
 
     function saveLocalState() {
@@ -845,11 +807,11 @@
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.tab;
-        ["calendar", "completed", "memo", "settings"].forEach((t) => {
+        ["calendar", "completed", "settings"].forEach((t) => {
           document.getElementById("tab-" + t).classList.toggle("hidden", t !== target);
         });
         applyHostModeVisibility();
-        if (target === "calendar" || target === "completed" || target === "memo") fetchLatestFromFirestore(false);
+        if (target === "calendar" || target === "completed") fetchLatestFromFirestore(false);
         if (target === "calendar" || target === "completed") renderEvents();
         if (target === "settings") {
           renderDeviceSettingsUI();
@@ -1032,28 +994,6 @@
         : `<p class="muted">目前還沒有已完成約會紀錄。</p>`;
     }
 
-    function renderMemos() {
-      state = normalizeState(state);
-      const kw = (document.getElementById("memoSearch").value || "").trim().toLowerCase();
-      const filtered = state.memos.filter((m) =>
-        !kw ||
-        (m.title || "").toLowerCase().includes(kw) ||
-        (m.content || "").toLowerCase().includes(kw) ||
-        (m.category || "").toLowerCase().includes(kw)
-      );
-      document.getElementById("memoList").innerHTML = filtered.length
-        ? filtered.map((m) => `
-          <div class="item-row">
-            <div class="item-title">[${escapeHtml(m.category || "一般")}] ${escapeHtml(m.title)}</div>
-            ${m.content ? `<div class="item-meta">${escapeHtml(m.content)}</div>` : ""}
-            <div class="item-actions">
-              <button class="small danger" type="button" onclick="window.deleteMemo('${m.id}')">刪除</button>
-            </div>
-          </div>
-        `).join("")
-        : `<p class="muted">沒有符合的記事。</p>`;
-    }
-
     const escapeHtml = (str) => String(str || "")
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -1077,27 +1017,6 @@
       e.target.reset();
     });
 
-    document.getElementById("memoForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (isHostDevice()) { alert("主機端僅負責檢視客端紀錄，不建立新記事。"); return; }
-      const title = document.getElementById("memoTitle").value.trim();
-      const category = document.getElementById("memoCategory").value;
-      const content = document.getElementById("memoContent").value.trim();
-      if (!title) return;
-
-      const item = {
-        id: "memo_" + Date.now(), type: "memo", deleted: false,
-        title, category, content, createdAt: new Date().toISOString()
-      };
-      state.memos.unshift(item);
-      saveLocalState();
-      renderMemos();
-      await syncDocToFirestore(item);
-      e.target.reset();
-    });
-
-    document.getElementById("memoSearch").addEventListener("input", renderMemos);
-
     window.deleteEvent = async (id) => {
       if (isHostDevice()) { alert("主機端僅供紀錄與顯示，不能刪除預約。"); return; }
       const targetId = String(id || "");
@@ -1109,16 +1028,6 @@
       saveLocalState();
       renderEvents();
       await softDeleteDocInFirestore(targetId, "event");
-    };
-
-    window.deleteMemo = async (id) => {
-      const targetId = String(id || "");
-      if (!targetId) return;
-      rememberDeletedId(targetId);
-      state.memos = state.memos.filter((x) => String(x.id) !== targetId);
-      saveLocalState();
-      renderMemos();
-      await softDeleteDocInFirestore(targetId, "memo");
     };
 
     function refreshActiveAlarmOverlay() {
@@ -1337,7 +1246,7 @@
     }
 
     function applySnapshotDocsToState(docs) {
-      const events = [], memos = [];
+      const events = [];
       docs.forEach((doc) => {
         const data = doc.data ? (doc.data() || {}) : doc;
         const itemId = String(data.id || doc.id || "");
@@ -1345,14 +1254,11 @@
         if (data.deleted === true) { rememberDeletedId(itemId); return; }
         if (isItemDeleted(itemId)) return;
         const item = { ...data, id: itemId };
-        if (item.type === "memo") memos.push(item);
-        else events.push(normalizeEventItem(item));
+        if (item.type !== "memo") events.push(normalizeEventItem(item));
       });
-      memos.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-      state = normalizeState({ events, memos });
+      state = normalizeState({ events });
       saveLocalState();
       renderEvents();
-      renderMemos();
       if (!isHostDevice()) refreshActiveAlarmOverlay();
       runHostNightlyAutoArchiveIfNeeded();
     }
@@ -1550,7 +1456,6 @@
       }
 
       renderEvents();
-      renderMemos();
       if (!isHostDevice()) {
         checkAndShowUnackedAlarm(false);
         registerServiceWorkerIfAvailable();
