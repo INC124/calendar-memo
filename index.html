@@ -25,6 +25,7 @@
       --border: #e2e8f0;
       --picker-bg: #eef2ff;
       --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --stack-peek: 58px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -42,7 +43,7 @@
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 40;
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
@@ -211,16 +212,50 @@
 
     .time-row select { width: auto; padding: 6px 8px; font-size: 15px; background: #f8fafc; }
 
-    .item-row {
+    /* 頁籤重疊排列容器 */
+    .card-stack {
       position: relative;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #fff;
+      padding: 8px 2px 24px;
+      touch-action: pan-y;
     }
 
-    .item-row.is-completed { background: #f8fafc; }
+    .item-row {
+      position: relative;
+      border: 1px solid #cbd5e1;
+      border-top: 2px solid #93c5fd;
+      border-radius: 14px 14px 12px 12px;
+      padding: 12px 14px;
+      margin-bottom: 0;
+      background: #ffffff;
+      box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.05), 0 6px 16px rgba(15, 23, 42, 0.08);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+      transform-origin: center top;
+    }
+
+    .card-stack .item-row:not(:first-child) {
+      margin-top: calc(var(--stack-peek) * -1);
+    }
+
+    .item-row.is-completed {
+      background: #f8fafc;
+      border-top-color: #86efac;
+    }
+
+    /* 滑鼠滑過或手指停住的那張卡片：浮到最上層並放大 */
+    .item-row.is-focused {
+      z-index: 30 !important;
+      transform: translateY(-6px) scale(1.03);
+      border-color: #2563eb;
+      border-top-width: 3px;
+      background: #ffffff;
+      box-shadow: 0 14px 30px rgba(37, 99, 235, 0.18), 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    .item-row.is-completed.is-focused {
+      border-color: #16a34a;
+      background: #f0fdf4;
+      box-shadow: 0 14px 30px rgba(22, 163, 74, 0.16), 0 4px 12px rgba(15, 23, 42, 0.1);
+    }
 
     .completed-stamp {
       position: absolute;
@@ -230,7 +265,7 @@
       border: 2px solid #dc2626;
       border-radius: 6px;
       color: #dc2626;
-      background: rgba(254, 242, 242, 0.92);
+      background: rgba(254, 242, 242, 0.94);
       font-size: 14px;
       font-weight: 800;
       letter-spacing: 2px;
@@ -257,7 +292,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      z-index: 20;
+      z-index: 40;
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
@@ -357,6 +392,7 @@
 
       <div class="card">
         <h2>預約清單</h2>
+        <p class="muted" style="margin-top:-4px; margin-bottom:10px;">卡片採頁籤重疊排列；滑鼠移過或手指滑動停住時，該張卡片會浮到最上層並放大。</p>
         <div id="eventList"></div>
       </div>
     </section>
@@ -493,7 +529,7 @@
     const DEVICE_INFO_KEY = "calendar_memo_device_info_v1";
     const AUTO_ARCHIVE_DATE_KEY = "calendar_memo_last_auto_archive_date_v1";
     const LONG_PRESS_MS = 600;
-    const REPEAT_REMIND_INTERVAL_MS = 2 * 60 * 1000; // 到期未完成每 2 分鐘自動提醒一次
+    const REPEAT_REMIND_INTERVAL_MS = 2 * 60 * 1000;
 
     let deviceInfo = loadOrCreateDeviceInfo();
     let deletedIdsMap = loadIdMap(DELETED_IDS_KEY);
@@ -509,6 +545,13 @@
     let earlyModalEventId = null;
     let longPressTimer = null;
     let isFetchingSnapshot = false;
+    let touchStartY = 0;
+    let touchMovedDistance = 0;
+
+    const focusedCardByContainer = {
+      eventList: null,
+      completedEventList: null
+    };
 
     const nowInit = new Date();
     let pickerViewYear = nowInit.getFullYear();
@@ -518,14 +561,12 @@
     const pad2 = (n) => String(n).padStart(2, "0");
     const isHostDevice = () => Boolean(deviceInfo && deviceInfo.type === "desktop");
 
-    // 產生本地時間 ISO 格式字串（例如 2026-12-16T15:25:00），避免 toISOString() 轉成 UTC 少 8 小時
     function formatLocalIsoTimestamp(d = new Date()) {
       const dt = d instanceof Date ? d : new Date(d);
       if (isNaN(dt.getTime())) return "";
       return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`;
     }
 
-    // 從時間字串擷取本地 HH:mm；若字串帶有 Z 或時區偏移則轉成本地時間再取 HH:mm
     function extractLocalHm(rawVal) {
       const s = String(rawVal || "").trim();
       if (!s) return "";
@@ -569,7 +610,6 @@
       return isEventFinished(ev);
     }
 
-    // 只要已完成、已歸檔、在已終止提醒名單或已刪除，一律視為終止提醒（等同刪除提醒身分）
     function isEventSuppressedForAlarm(ev) {
       if (!ev) return true;
       const id = String(ev.id || "");
@@ -948,6 +988,7 @@
       clearLongPressTimer();
       longPressTimer = setTimeout(() => {
         longPressTimer = null;
+        if (touchMovedDistance > 10) return;
         earlyModalEventId = String(ev.id);
         document.getElementById("earlyActionTitle").textContent = ev.title || "預約提醒";
         document.getElementById("earlyActionTime").textContent =
@@ -977,6 +1018,76 @@
       closeEarlyActionModal();
       if (targetId) window.deleteEvent(targetId);
     });
+
+    // 頁籤重疊堆疊：設定預設堆疊層級，並讓滑鼠／手指滑過停住的卡片浮到最上層並放大
+    function setFocusedCardInContainer(containerId, targetCardEl) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const cards = Array.from(container.querySelectorAll(".item-row"));
+      if (!cards.length) return;
+
+      const resolvedCard = targetCardEl && container.contains(targetCardEl)
+        ? targetCardEl
+        : (focusedCardByContainer[containerId] && container.contains(focusedCardByContainer[containerId])
+            ? focusedCardByContainer[containerId]
+            : cards[0]);
+
+      focusedCardByContainer[containerId] = resolvedCard;
+
+      cards.forEach((card, idx) => {
+        const isFocused = card === resolvedCard;
+        card.classList.toggle("is-focused", isFocused);
+        card.style.zIndex = isFocused ? "30" : String(idx + 1);
+      });
+    }
+
+    function bindCardStackInteractions(containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const cards = Array.from(container.querySelectorAll(".item-row"));
+      if (!cards.length) return;
+
+      setFocusedCardInContainer(containerId, focusedCardByContainer[containerId] || cards[0]);
+
+      cards.forEach((card) => {
+        card.addEventListener("pointerenter", (e) => {
+          if (e.pointerType === "mouse") {
+            setFocusedCardInContainer(containerId, card);
+          }
+        });
+        card.addEventListener("pointermove", (e) => {
+          if (e.pointerType === "mouse") {
+            setFocusedCardInContainer(containerId, card);
+          }
+        });
+        card.addEventListener("pointerdown", (e) => {
+          touchStartY = e.clientY || 0;
+          touchMovedDistance = 0;
+          setFocusedCardInContainer(containerId, card);
+        });
+      });
+
+      container.addEventListener("touchmove", (e) => {
+        if (!e.touches || !e.touches.length) return;
+        const t = e.touches[0];
+        if (touchStartY) {
+          touchMovedDistance = Math.max(touchMovedDistance, Math.abs((t.clientY || 0) - touchStartY));
+          if (touchMovedDistance > 10) clearLongPressTimer();
+        }
+        const hitEl = document.elementFromPoint(t.clientX, t.clientY);
+        const hitCard = hitEl ? hitEl.closest(".item-row") : null;
+        if (hitCard && container.contains(hitCard)) {
+          setFocusedCardInContainer(containerId, hitCard);
+        }
+      }, { passive: true });
+
+      container.addEventListener("touchend", () => {
+        setTimeout(() => {
+          touchStartY = 0;
+          touchMovedDistance = 0;
+        }, 60);
+      }, { passive: true });
+    }
 
     function buildEventCardHtml(ev, isArchivedTab) {
       const finished = isEventFinished(ev);
@@ -1008,7 +1119,7 @@
         : "";
 
       return `
-        <div class="item-row ${finished ? "is-completed" : ""}">
+        <div class="item-row ${finished ? "is-completed" : ""}" data-event-id="${escapeHtml(ev.id)}">
           ${finished ? `<div class="completed-stamp">完成</div>` : ""}
           <div class="item-top">
             <div>
@@ -1034,12 +1145,21 @@
       state = normalizeState(state);
       const active = state.events.filter((ev) => !isEventArchived(ev)).sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
       const archived = state.events.filter((ev) => isEventArchived(ev)).sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
-      document.getElementById("eventList").innerHTML = active.length
+
+      const eventListEl = document.getElementById("eventList");
+      eventListEl.classList.toggle("card-stack", active.length > 1);
+      eventListEl.innerHTML = active.length
         ? active.map((ev) => buildEventCardHtml(ev, false)).join("")
         : `<p class="muted">目前還沒有進行中的預約提醒。</p>`;
-      document.getElementById("completedEventList").innerHTML = archived.length
+
+      const completedListEl = document.getElementById("completedEventList");
+      completedListEl.classList.toggle("card-stack", archived.length > 1);
+      completedListEl.innerHTML = archived.length
         ? archived.map((ev) => buildEventCardHtml(ev, true)).join("")
         : `<p class="muted">目前還沒有已完成約會紀錄。</p>`;
+
+      if (active.length > 1) bindCardStackInteractions("eventList");
+      if (archived.length > 1) bindCardStackInteractions("completedEventList");
     }
 
     const escapeHtml = (str) => String(str || "")
@@ -1111,7 +1231,6 @@
       await syncDocToFirestore(ev);
     };
 
-    // 按下完成：立即視同刪除提醒身分並停止所有未來提醒，同時保留在「已完成約會」
     function runCompleteEvent(eventId, allowEarlyComplete = false) {
       const targetId = String(eventId || "");
       if (!targetId) return;
@@ -1246,7 +1365,6 @@
     window.addEventListener("focus", handleForegroundWake);
     window.addEventListener("online", () => fetchLatestFromFirestore(false));
 
-    // 每 15 秒檢查一次：到期且「未按下完成」的約會，每過 2 分鐘自動提醒一次
     setInterval(async () => {
       runHostNightlyAutoArchiveIfNeeded();
       state = normalizeState(state);
