@@ -365,7 +365,7 @@
     <section id="tab-completed" class="hidden">
       <div class="card">
         <h2>已完成約會</h2>
-        <p class="muted">已完成的約會會直接移入這裡，並由主機保存與執行每日 23:30 自動歸檔紀錄。</p>
+        <p class="muted">已完成的約會會直接移入這裡（並自動停止提醒），由主機保存與執行每日 23:30 自動歸檔紀錄。</p>
         <div id="completedEventList"></div>
       </div>
     </section>
@@ -485,6 +485,7 @@
     const LEGACY_LOCAL_KEY = "calendar_memo_cache_v1";
     const DELETED_IDS_KEY = "calendar_memo_deleted_ids_v1";
     const COMPLETED_IDS_KEY = "calendar_memo_completed_ids_v1";
+    const STOPPED_REMINDER_IDS_KEY = "calendar_stopped_reminder_ids_v1";
     const FB_CFG_KEY = "calendar_memo_fb_config_v1";
     const FB_COL_KEY = "calendar_memo_fb_col_v1";
     const VAPID_KEY_STORAGE = "calendar_memo_vapid_pub_v1";
@@ -497,6 +498,7 @@
     let deviceInfo = loadOrCreateDeviceInfo();
     let deletedIdsMap = loadIdMap(DELETED_IDS_KEY);
     let completedIdsMap = loadIdMap(COMPLETED_IDS_KEY);
+    let stoppedReminderIdsMap = loadIdMap(STOPPED_REMINDER_IDS_KEY);
     let state = loadLocalState();
     let soundEnabled = false;
     let audioCtx = null;
@@ -515,6 +517,30 @@
 
     const pad2 = (n) => String(n).padStart(2, "0");
     const isHostDevice = () => Boolean(deviceInfo && deviceInfo.type === "desktop");
+
+    // 產生本地時間 ISO 格式字串（例如 2026-12-16T15:25:00），避免 toISOString() 轉成 UTC 少 8 小時
+    function formatLocalIsoTimestamp(d = new Date()) {
+      const dt = d instanceof Date ? d : new Date(d);
+      if (isNaN(dt.getTime())) return "";
+      return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`;
+    }
+
+    // 從時間字串擷取本地 HH:mm；若字串帶有 Z 或時區偏移則轉成本地時間再取 HH:mm
+    function extractLocalHm(rawVal) {
+      const s = String(rawVal || "").trim();
+      if (!s) return "";
+      const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(s);
+      if (!hasTimezone) {
+        const m = s.match(/^\d{4}-\d{2}-\d{2}[T\s](\d{2}:\d{2})/);
+        if (m) return m[1];
+      }
+      const dt = new Date(s);
+      if (!isNaN(dt.getTime())) {
+        return `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+      }
+      const fallback = s.match(/(\d{2}:\d{2})/);
+      return fallback ? fallback[1] : "";
+    }
 
     function isItemDeleted(itemOrId) {
       if (!itemOrId) return true;
@@ -535,7 +561,7 @@
         Boolean(ev.completedAt) ||
         Boolean(ev.completedBy) ||
         Boolean(ev.archivedBy) ||
-        (id && completedIdsMap[id])
+        (id && (completedIdsMap[id] || stoppedReminderIdsMap[id]))
       );
     }
 
@@ -543,8 +569,12 @@
       return isEventFinished(ev);
     }
 
+    // 只要已完成、已歸檔、在已終止提醒名單或已刪除，一律視為終止提醒（等同刪除提醒身分）
     function isEventSuppressedForAlarm(ev) {
-      return !ev || isItemDeleted(ev) || isEventFinished(ev) || isEventArchived(ev);
+      if (!ev) return true;
+      const id = String(ev.id || "");
+      if (id && stoppedReminderIdsMap[id]) return true;
+      return isItemDeleted(ev) || isEventFinished(ev) || isEventArchived(ev);
     }
 
     function isEventDue(ev) {
@@ -576,16 +606,29 @@
 
     function rememberDeletedId(id) {
       if (!id) return;
-      deletedIdsMap[String(id)] = Date.now();
-      delete completedIdsMap[String(id)];
+      const key = String(id);
+      deletedIdsMap[key] = Date.now();
+      stoppedReminderIdsMap[key] = Date.now();
+      delete completedIdsMap[key];
       saveIdMap(DELETED_IDS_KEY, deletedIdsMap);
+      saveIdMap(STOPPED_REMINDER_IDS_KEY, stoppedReminderIdsMap);
       saveIdMap(COMPLETED_IDS_KEY, completedIdsMap);
     }
 
     function rememberCompletedId(id) {
       if (!id) return;
-      completedIdsMap[String(id)] = Date.now();
+      const key = String(id);
+      completedIdsMap[key] = Date.now();
+      stoppedReminderIdsMap[key] = Date.now();
       saveIdMap(COMPLETED_IDS_KEY, completedIdsMap);
+      saveIdMap(STOPPED_REMINDER_IDS_KEY, stoppedReminderIdsMap);
+    }
+
+    function stopReminderForEvent(eventId) {
+      const targetId = String(eventId || "");
+      if (!targetId) return;
+      rememberCompletedId(targetId);
+      if (String(activeAlarmId) === targetId) closeAlarmModal();
     }
 
     function detectDefaultDeviceType() {
@@ -744,7 +787,7 @@
 
     function normalizeEventItem(ev) {
       const id = String(ev && ev.id ? ev.id : "");
-      const localCompleted = Boolean(id && completedIdsMap[id]);
+      const localCompleted = Boolean(id && (completedIdsMap[id] || stoppedReminderIdsMap[id]));
       const completed = Boolean(
         (ev && ev.completed === true) ||
         (ev && ev.archived === true) ||
@@ -760,7 +803,7 @@
         type: "event",
         deleted: Boolean(ev && ev.deleted === true),
         reminded: completed ? true : Boolean(ev && ev.reminded),
-        lastRemindedAt: Number(ev && ev.lastRemindedAt ? ev.lastRemindedAt : 0),
+        lastRemindedAt: completed ? 0 : Number(ev && ev.lastRemindedAt ? ev.lastRemindedAt : 0),
         completed,
         completedAt: ev && ev.completedAt ? String(ev.completedAt) : "",
         completedBy: ev && ev.completedBy ? String(ev.completedBy) : "",
@@ -887,7 +930,8 @@
       const acks = ev && ev.acks && typeof ev.acks === "object" ? Object.values(ev.acks) : [];
       if (!acks.length) return "尚未有裝置確認此提醒。";
       const parts = acks.map((a) => {
-        const t = a.ackedAt ? "・" + a.ackedAt.slice(11, 16) : "";
+        const hm = extractLocalHm(a.ackedAt);
+        const t = hm ? "・" + hm : "";
         return `${getDeviceTypeIcon(a.type)} ${a.label || "未命名裝置"}（${getDeviceTypeLabel(a.type)}${t}）`;
       });
       return `已確認（${acks.length}）：${parts.join("、")}`;
@@ -900,7 +944,7 @@
     window.handleNotDuePressStart = (eventId, e) => {
       if (isHostDevice() || !eventId || (e && e.button !== undefined && e.button !== 0)) return;
       const ev = normalizeState(state).events.find((x) => String(x.id) === String(eventId));
-      if (!ev || isEventFinished(ev) || isEventArchived(ev)) return;
+      if (isEventSuppressedForAlarm(ev)) return;
       clearLongPressTimer();
       longPressTimer = setTimeout(() => {
         longPressTimer = null;
@@ -955,7 +999,6 @@
         ? `<button class="small primary" type="button" onclick="window.completeEventById('${ev.id}')">⏰ 時間到了（按完成）</button>`
         : "";
 
-      // 進行中與「已完成約會」分頁皆允許非主機端刪除卡片
       const deleteBtnHtml = !host
         ? `<button class="small danger" type="button" onclick="window.deleteEvent('${ev.id}')">刪除</button>`
         : "";
@@ -1014,7 +1057,7 @@
         id: "ev_" + Date.now(), type: "event", title, dateTime, note,
         deleted: false, reminded: false, lastRemindedAt: 0,
         completed: false, completedAt: "", completedBy: "",
-        archived: false, archivedBy: "", acks: {}, createdAt: new Date().toISOString()
+        archived: false, archivedBy: "", acks: {}, createdAt: formatLocalIsoTimestamp(new Date())
       });
       state.events.push(item);
       saveLocalState();
@@ -1057,7 +1100,10 @@
       if (isEventSuppressedForAlarm(ev) || !isEventDue(ev)) return;
       ev.acks = ev.acks && typeof ev.acks === "object" ? ev.acks : {};
       ev.acks[deviceInfo.id] = {
-        deviceId: deviceInfo.id, label: getDisplayDeviceName(), type: deviceInfo.type, ackedAt: new Date().toISOString()
+        deviceId: deviceInfo.id,
+        label: getDisplayDeviceName(),
+        type: deviceInfo.type,
+        ackedAt: formatLocalIsoTimestamp(new Date())
       };
       saveLocalState();
       renderEvents();
@@ -1065,11 +1111,11 @@
       await syncDocToFirestore(ev);
     };
 
+    // 按下完成：立即視同刪除提醒身分並停止所有未來提醒，同時保留在「已完成約會」
     function runCompleteEvent(eventId, allowEarlyComplete = false) {
       const targetId = String(eventId || "");
       if (!targetId) return;
-      rememberCompletedId(targetId);
-      if (String(activeAlarmId) === targetId) closeAlarmModal();
+      stopReminderForEvent(targetId);
 
       state = normalizeState(state);
       const ev = state.events.find((x) => String(x.id) === targetId);
@@ -1085,15 +1131,22 @@
         return;
       }
 
+      const nowLocalIso = formatLocalIsoTimestamp(new Date());
       ev.completed = true;
       ev.reminded = true;
+      ev.lastRemindedAt = 0;
       ev.archived = true;
-      ev.completedAt = ev.completedAt || new Date().toISOString();
+      ev.completedAt = ev.completedAt || nowLocalIso;
       ev.completedBy = ev.completedBy || `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}${allowEarlyComplete ? "・提前完成" : ""}）`;
       ev.acks = ev.acks && typeof ev.acks === "object" ? ev.acks : {};
-      ev.acks[deviceInfo.id] = {
-        deviceId: deviceInfo.id, label: getDisplayDeviceName(), type: deviceInfo.type, ackedAt: new Date().toISOString()
-      };
+      if (!ev.acks[deviceInfo.id]) {
+        ev.acks[deviceInfo.id] = {
+          deviceId: deviceInfo.id,
+          label: getDisplayDeviceName(),
+          type: deviceInfo.type,
+          ackedAt: nowLocalIso
+        };
+      }
 
       saveLocalState();
       renderEvents();
@@ -1107,13 +1160,13 @@
       const targetId = String(eventId || "");
       const ev = normalizeState(state).events.find((x) => String(x.id) === targetId);
       if (!ev || isItemDeleted(ev)) return;
-      rememberCompletedId(targetId);
+      stopReminderForEvent(targetId);
       ev.completed = true;
       ev.reminded = true;
+      ev.lastRemindedAt = 0;
       ev.archived = true;
-      ev.completedAt = ev.completedAt || new Date().toISOString();
+      ev.completedAt = ev.completedAt || formatLocalIsoTimestamp(new Date());
       ev.archivedBy = `主機歸檔（${getDisplayDeviceName()}）`;
-      if (String(activeAlarmId) === targetId) closeAlarmModal();
       saveLocalState();
       renderEvents();
       syncDocToFirestore(ev);
@@ -1128,9 +1181,10 @@
 
       const targets = normalizeState(state).events.filter((ev) => !isItemDeleted(ev) && isEventFinished(ev) && !ev.archivedBy);
       for (const ev of targets) {
-        rememberCompletedId(ev.id);
+        stopReminderForEvent(ev.id);
         ev.completed = true;
         ev.reminded = true;
+        ev.lastRemindedAt = 0;
         ev.archived = true;
         ev.archivedBy = `主機 23:30 自動歸檔（${getDisplayDeviceName()}）`;
       }
@@ -1150,7 +1204,6 @@
       if (shouldPlaySound && soundEnabled) playMelodyChime();
     }
 
-    // 檢查到期且尚未完成的預約（包含重開頁面時補提醒）
     function checkAndShowDueUnfinishedAlarm(playSoundIfTriggered = false) {
       if (isHostDevice()) { closeAlarmModal(); return; }
       const overlay = document.getElementById("alarmOverlay");
@@ -1268,7 +1321,7 @@
       try {
         await colRef.doc(String(id)).set({
           id: String(id), type: itemType || "event", deleted: true,
-          deletedAt: new Date().toISOString(),
+          deletedAt: formatLocalIsoTimestamp(new Date()),
           deletedBy: `${getDisplayDeviceName()}（${getDeviceTypeLabel(deviceInfo.type)}）`
         }, { merge: true });
       } catch (err) {
@@ -1321,7 +1374,7 @@
     async function verifyEventStillActiveInFirestore(eventId) {
       const targetId = String(eventId || "");
       if (!targetId) return false;
-      if (isItemDeleted(targetId) || Boolean(completedIdsMap[targetId])) return false;
+      if (isItemDeleted(targetId) || Boolean(completedIdsMap[targetId]) || Boolean(stoppedReminderIdsMap[targetId])) return false;
 
       const localEv = normalizeState(state).events.find((x) => String(x.id) === targetId);
       if (isEventSuppressedForAlarm(localEv)) return false;
@@ -1343,14 +1396,14 @@
           return false;
         }
         if (isEventFinished(data)) {
-          rememberCompletedId(targetId);
+          stopReminderForEvent(targetId);
           const idx = state.events.findIndex((x) => String(x.id) === targetId);
           if (idx >= 0) { state.events[idx] = normalizeEventItem({ ...data, id: targetId }); saveLocalState(); }
           return false;
         }
         return true;
       } catch (err) {
-        return !isItemDeleted(targetId) && !Boolean(completedIdsMap[targetId]);
+        return !isItemDeleted(targetId) && !Boolean(completedIdsMap[targetId]) && !Boolean(stoppedReminderIdsMap[targetId]);
       }
     }
 
@@ -1461,7 +1514,7 @@
           deviceId: deviceInfo.id,
           deviceName: getDisplayDeviceName(),
           deviceType: deviceInfo.type,
-          updatedAt: new Date().toISOString()
+          updatedAt: formatLocalIsoTimestamp(new Date())
         };
         if (db) {
           const docId = encodeURIComponent(subJson.endpoint || deviceInfo.id).slice(-120);
