@@ -25,7 +25,6 @@
       --border: #cbd5e1;
       --picker-bg: #eef2ff;
       --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-      --flap-peek: 42px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -104,6 +103,22 @@
     button.small { padding: 5px 9px; font-size: 13px; }
     button.alarm-on { background: #dcfce7; border-color: #86efac; color: #166534; }
     button.alarm-off { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+    button.flip-trigger-btn {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #f8fafc;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+
+    button.flip-trigger-btn.is-holding {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #ffffff;
+    }
 
     main {
       flex: 1 1 auto;
@@ -238,7 +253,7 @@
 
     .time-row select { width: auto; padding: 5px 8px; font-size: 14px; background: #f8fafc; }
 
-    /* 翻頁牌槽區（固定不拉長整頁卷軸） */
+    /* 單張機場翻頁牌槽區 */
     .board-card {
       flex: 1 1 auto;
       min-height: 0;
@@ -247,30 +262,58 @@
       overflow: hidden;
     }
 
-    .split-flap-stage {
+    .board-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .board-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-counter {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 3px 10px;
+    }
+
+    .single-flap-stage {
       flex: 1 1 auto;
       min-height: 150px;
       position: relative;
       perspective: 1100px;
       overflow: hidden;
-      padding: 10px 6px 12px;
+      padding: 10px;
       background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 50%, #e2e8f0 100%);
       border: 1px solid #cbd5e1;
       border-radius: 12px;
-      touch-action: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
     }
 
     .flap-card {
       position: relative;
+      width: 100%;
       border: 1px solid #94a3b8;
-      border-top: 2px solid #60a5fa;
+      border-top: 3px solid #2563eb;
       border-radius: 12px;
-      padding: 8px 12px;
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 49%, #e2e8f0 50%, #f1f5f9 100%);
-      box-shadow: 0 -2px 6px rgba(15, 23, 42, 0.08), 0 6px 14px rgba(15, 23, 42, 0.14);
+      padding: 10px 14px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 49%, #eef2ff 50%, #f8fafc 100%);
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.16);
       transform-style: preserve-3d;
       transform-origin: center top;
-      transition: transform 0.22s cubic-bezier(0.2, 0.85, 0.3, 1.05), box-shadow 0.22s ease, border-color 0.2s ease, filter 0.2s ease;
+      animation: flapFlipIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* 機場翻頁牌中央水平折疊線 */
@@ -286,49 +329,23 @@
       pointer-events: none;
     }
 
-    .split-flap-stage .flap-card:not(:first-child) {
-      margin-top: calc(var(--flap-peek) * -1);
-    }
-
-    .flap-card:not(.is-flipped) {
-      filter: brightness(0.97);
-    }
-
     .flap-card.is-completed {
+      border-top-color: #16a34a;
       background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 49%, #bbf7d0 50%, #dcfce7 100%);
-      border-top-color: #4ade80;
-    }
-
-    /* 滑到哪一張，哪一張翻到最上面 */
-    .flap-card.is-flipped {
-      z-index: 40 !important;
-      filter: none;
-      transform: translateY(-4px) translateZ(26px) rotateX(0deg) scale(1.03);
-      border-color: #1d4ed8;
-      border-top-width: 3px;
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 49%, #eef2ff 50%, #f8fafc 100%);
-      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.28), 0 4px 12px rgba(37, 99, 235, 0.22);
-      animation: flapFlipIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .flap-card.is-completed.is-flipped {
-      border-color: #15803d;
-      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 49%, #bbf7d0 50%, #dcfce7 100%);
-      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.24), 0 4px 12px rgba(21, 128, 61, 0.2);
     }
 
     @keyframes flapFlipIn {
       0% {
-        transform: translateY(4px) translateZ(6px) rotateX(-24deg) scale(0.99);
+        transform: translateY(-4px) rotateX(-34deg) scale(0.985);
       }
       100% {
-        transform: translateY(-4px) translateZ(26px) rotateX(0deg) scale(1.03);
+        transform: translateY(0) rotateX(0deg) scale(1);
       }
     }
 
     .completed-stamp {
       position: absolute;
-      top: 7px;
+      top: 8px;
       right: 12px;
       padding: 1px 9px;
       border: 2px solid #dc2626;
@@ -344,13 +361,13 @@
     }
 
     .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding-right: 66px; }
-    .item-title { font-weight: 800; font-size: 15px; line-height: 1.25; }
-    .item-meta { font-size: 12px; color: #334155; margin-top: 2px; line-height: 1.3; font-weight: 600; }
-    .item-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .item-title { font-weight: 800; font-size: 16px; line-height: 1.25; }
+    .item-meta { font-size: 13px; color: #334155; margin-top: 3px; line-height: 1.35; font-weight: 600; }
+    .item-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 
     .host-archive-bar {
-      margin-top: 6px;
-      padding-top: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
       border-top: 1px dashed var(--border);
       display: flex;
       justify-content: flex-end;
@@ -457,18 +474,30 @@
       </div>
 
       <div class="card board-card">
-        <h2>預約翻頁牌</h2>
-        <p class="muted" style="margin-top:-2px; margin-bottom:6px;">滑鼠移過、手指滑動或滾輪滑到哪裡，該張翻頁牌就翻到最上面（整頁固定無卷軸）。</p>
-        <div id="eventList" class="split-flap-stage"></div>
+        <div class="board-toolbar">
+          <h2 style="margin:0;">預約翻頁牌</h2>
+          <div class="board-controls">
+            <span id="activeCardCounter" class="card-counter">0 / 0</span>
+            <button id="btnPrevActiveCard" class="small" type="button" title="上一張">◀</button>
+            <button id="btnFlipActiveCard" class="small flip-trigger-btn" type="button" title="點一下翻一張，按住連續循環翻牌">🔄 翻牌</button>
+          </div>
+        </div>
+        <div id="eventList" class="single-flap-stage"></div>
       </div>
     </section>
 
     <!-- 分頁 2：已完成約會 -->
     <section id="tab-completed" class="hidden">
       <div class="card board-card">
-        <h2>已完成約會翻頁牌</h2>
-        <p class="muted" style="margin-top:-2px; margin-bottom:6px;">已完成的約會會移入這裡（並自動停止提醒），滑過或滑動可翻到最上面查看。</p>
-        <div id="completedEventList" class="split-flap-stage"></div>
+        <div class="board-toolbar">
+          <h2 style="margin:0;">已完成約會翻頁牌</h2>
+          <div class="board-controls">
+            <span id="completedCardCounter" class="card-counter">0 / 0</span>
+            <button id="btnPrevCompletedCard" class="small" type="button" title="上一張">◀</button>
+            <button id="btnFlipCompletedCard" class="small flip-trigger-btn" type="button" title="點一下翻一張，按住連續循環翻牌">🔄 翻牌</button>
+          </div>
+        </div>
+        <div id="completedEventList" class="single-flap-stage"></div>
       </div>
     </section>
 
@@ -596,6 +625,7 @@
     const AUTO_ARCHIVE_DATE_KEY = "calendar_memo_last_auto_archive_date_v1";
     const LONG_PRESS_MS = 600;
     const REPEAT_REMIND_INTERVAL_MS = 2 * 60 * 1000;
+    const CONTINUOUS_FLIP_INTERVAL_MS = 190;
 
     let deviceInfo = loadOrCreateDeviceInfo();
     let deletedIdsMap = loadIdMap(DELETED_IDS_KEY);
@@ -611,13 +641,15 @@
     let earlyModalEventId = null;
     let longPressTimer = null;
     let isFetchingSnapshot = false;
-    let touchStartY = 0;
-    let touchMovedDistance = 0;
 
-    const flippedCardByContainer = {
-      eventList: null,
-      completedEventList: null
+    const cardIndexByList = {
+      active: 0,
+      completed: 0
     };
+
+    let holdDelayTimer = null;
+    let holdRepeatTimer = null;
+    let holdActiveListKey = null;
 
     const nowInit = new Date();
     let pickerViewYear = nowInit.getFullYear();
@@ -959,6 +991,7 @@
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
+        stopContinuousFlip();
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.tab;
@@ -1054,7 +1087,6 @@
       clearLongPressTimer();
       longPressTimer = setTimeout(() => {
         longPressTimer = null;
-        if (touchMovedDistance > 10) return;
         earlyModalEventId = String(ev.id);
         document.getElementById("earlyActionTitle").textContent = ev.title || "預約提醒";
         document.getElementById("earlyActionTime").textContent =
@@ -1085,106 +1117,78 @@
       if (targetId) window.deleteEvent(targetId);
     });
 
-    // 機場翻頁牌：滑鼠／手指／滾輪滑到哪一張，哪一張翻到最上面
-    function setFlippedCardInContainer(containerId, targetCardEl) {
-      const container = document.getElementById(containerId);
-      if (!container) return;
-      const cards = Array.from(container.querySelectorAll(".flap-card"));
-      if (!cards.length) return;
-
-      const resolvedCard = targetCardEl && container.contains(targetCardEl)
-        ? targetCardEl
-        : (flippedCardByContainer[containerId] && container.contains(flippedCardByContainer[containerId])
-            ? flippedCardByContainer[containerId]
-            : cards[0]);
-
-      const prevCard = flippedCardByContainer[containerId];
-      flippedCardByContainer[containerId] = resolvedCard;
-
-      cards.forEach((card, idx) => {
-        const isFlipped = card === resolvedCard;
-        if (isFlipped && prevCard !== resolvedCard) {
-          card.classList.remove("is-flipped");
-          void card.offsetWidth;
-        }
-        card.classList.toggle("is-flipped", isFlipped);
-        card.style.zIndex = isFlipped ? "40" : String(idx + 1);
-      });
-    }
-
-    function selectCardByClientY(containerId, clientY) {
-      const container = document.getElementById(containerId);
-      if (!container) return;
-      const cards = Array.from(container.querySelectorAll(".flap-card"));
-      if (!cards.length) return;
-
-      let chosen = cards[0];
-      let minDist = Infinity;
-      for (const card of cards) {
-        const rect = card.getBoundingClientRect();
-        const topEdge = rect.top + Math.min(rect.height * 0.5, 22);
-        const dist = Math.abs(clientY - topEdge);
-        if (dist < minDist) {
-          minDist = dist;
-          chosen = card;
-        }
+    function getSortedEventsByListKey(listKey) {
+      const normalized = normalizeState(state).events;
+      if (listKey === "completed") {
+        return normalized.filter((ev) => isEventArchived(ev)).sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
       }
-      setFlippedCardInContainer(containerId, chosen);
+      return normalized.filter((ev) => !isEventArchived(ev)).sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
     }
 
-    function bindSplitFlapInteractions(containerId) {
-      const container = document.getElementById(containerId);
-      if (!container) return;
-      const cards = Array.from(container.querySelectorAll(".flap-card"));
-      if (!cards.length) return;
+    function stepCardIndex(listKey, delta) {
+      const items = getSortedEventsByListKey(listKey);
+      if (!items.length) {
+        cardIndexByList[listKey] = 0;
+        renderEvents();
+        return;
+      }
+      const len = items.length;
+      const cur = ((cardIndexByList[listKey] % len) + len) % len;
+      cardIndexByList[listKey] = (cur + delta + len) % len;
+      renderEvents();
+    }
 
-      setFlippedCardInContainer(containerId, flippedCardByContainer[containerId] || cards[0]);
+    function stopContinuousFlip() {
+      if (holdDelayTimer) {
+        clearTimeout(holdDelayTimer);
+        holdDelayTimer = null;
+      }
+      if (holdRepeatTimer) {
+        clearInterval(holdRepeatTimer);
+        holdRepeatTimer = null;
+      }
+      holdActiveListKey = null;
+      document.querySelectorAll(".flip-trigger-btn").forEach((b) => b.classList.remove("is-holding"));
+    }
 
-      cards.forEach((card) => {
-        card.addEventListener("pointerenter", (e) => {
-          if (e.pointerType === "mouse") {
-            setFlippedCardInContainer(containerId, card);
-          }
-        });
-        card.addEventListener("pointermove", (e) => {
-          if (e.pointerType === "mouse") {
-            setFlippedCardInContainer(containerId, card);
-          }
-        });
-        card.addEventListener("pointerdown", (e) => {
-          touchStartY = e.clientY || 0;
-          touchMovedDistance = 0;
-          setFlippedCardInContainer(containerId, card);
-        });
+    function bindFlipTriggerButton(btnId, listKey) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      let triggeredByPointerHold = false;
+
+      btn.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
+        stopContinuousFlip();
+        triggeredByPointerHold = true;
+        holdActiveListKey = listKey;
+        btn.classList.add("is-holding");
+        stepCardIndex(listKey, 1);
+
+        holdDelayTimer = setTimeout(() => {
+          holdDelayTimer = null;
+          if (holdActiveListKey !== listKey) return;
+          holdRepeatTimer = setInterval(() => {
+            stepCardIndex(listKey, 1);
+          }, CONTINUOUS_FLIP_INTERVAL_MS);
+        }, 280);
       });
 
-      container.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        const currentIdx = Math.max(0, cards.indexOf(flippedCardByContainer[containerId] || cards[0]));
-        const delta = e.deltaY > 0 ? 1 : (e.deltaY < 0 ? -1 : 0);
-        if (delta !== 0) {
-          const nextIdx = Math.max(0, Math.min(cards.length - 1, currentIdx + delta));
-          setFlippedCardInContainer(containerId, cards[nextIdx]);
+      btn.addEventListener("click", (e) => {
+        if (triggeredByPointerHold) {
+          triggeredByPointerHold = false;
+          e.preventDefault();
+          return;
         }
-      }, { passive: false });
+        stepCardIndex(listKey, 1);
+      });
 
-      container.addEventListener("touchmove", (e) => {
-        if (!e.touches || !e.touches.length) return;
-        const t = e.touches[0];
-        if (touchStartY) {
-          touchMovedDistance = Math.max(touchMovedDistance, Math.abs((t.clientY || 0) - touchStartY));
-          if (touchMovedDistance > 10) clearLongPressTimer();
-        }
-        selectCardByClientY(containerId, t.clientY);
-      }, { passive: true });
-
-      container.addEventListener("touchend", () => {
-        setTimeout(() => {
-          touchStartY = 0;
-          touchMovedDistance = 0;
-        }, 60);
-      }, { passive: true });
+      btn.addEventListener("contextmenu", (e) => e.preventDefault());
     }
+
+    window.addEventListener("pointerup", stopContinuousFlip);
+    window.addEventListener("pointercancel", stopContinuousFlip);
+    window.addEventListener("blur", stopContinuousFlip);
 
     function buildEventCardHtml(ev, isArchivedTab) {
       const finished = isEventFinished(ev);
@@ -1240,21 +1244,35 @@
 
     function renderEvents() {
       state = normalizeState(state);
-      const active = state.events.filter((ev) => !isEventArchived(ev)).sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
-      const archived = state.events.filter((ev) => isEventArchived(ev)).sort((a, b) => new Date(b.dateTime) - new Date(a.dateTime));
+      const active = getSortedEventsByListKey("active");
+      const archived = getSortedEventsByListKey("completed");
 
+      const activeCounterEl = document.getElementById("activeCardCounter");
+      const completedCounterEl = document.getElementById("completedCardCounter");
       const eventListEl = document.getElementById("eventList");
-      eventListEl.innerHTML = active.length
-        ? active.map((ev) => buildEventCardHtml(ev, false)).join("")
-        : `<p class="muted">目前還沒有進行中的預約提醒。</p>`;
-
       const completedListEl = document.getElementById("completedEventList");
-      completedListEl.innerHTML = archived.length
-        ? archived.map((ev) => buildEventCardHtml(ev, true)).join("")
-        : `<p class="muted">目前還沒有已完成約會紀錄。</p>`;
 
-      if (active.length) bindSplitFlapInteractions("eventList");
-      if (archived.length) bindSplitFlapInteractions("completedEventList");
+      if (!active.length) {
+        cardIndexByList.active = 0;
+        activeCounterEl.textContent = "0 / 0";
+        eventListEl.innerHTML = `<p class="muted">目前還沒有進行中的預約提醒。</p>`;
+      } else {
+        const idx = ((cardIndexByList.active % active.length) + active.length) % active.length;
+        cardIndexByList.active = idx;
+        activeCounterEl.textContent = `${idx + 1} / ${active.length}`;
+        eventListEl.innerHTML = buildEventCardHtml(active[idx], false);
+      }
+
+      if (!archived.length) {
+        cardIndexByList.completed = 0;
+        completedCounterEl.textContent = "0 / 0";
+        completedListEl.innerHTML = `<p class="muted">目前還沒有已完成約會紀錄。</p>`;
+      } else {
+        const cIdx = ((cardIndexByList.completed % archived.length) + archived.length) % archived.length;
+        cardIndexByList.completed = cIdx;
+        completedCounterEl.textContent = `${cIdx + 1} / ${archived.length}`;
+        completedListEl.innerHTML = buildEventCardHtml(archived[cIdx], true);
+      }
     }
 
     const escapeHtml = (str) => String(str || "")
@@ -1512,6 +1530,11 @@
     document.getElementById("btnCompleteFromAlarm").addEventListener("click", () => {
       if (!isHostDevice() && activeAlarmId) window.completeEventById(activeAlarmId);
     });
+
+    document.getElementById("btnPrevActiveCard").addEventListener("click", () => stepCardIndex("active", -1));
+    document.getElementById("btnPrevCompletedCard").addEventListener("click", () => stepCardIndex("completed", -1));
+    bindFlipTriggerButton("btnFlipActiveCard", "active");
+    bindFlipTriggerButton("btnFlipCompletedCard", "completed");
 
     const getCollectionName = () => (document.getElementById("colInput").value || "").trim() || "calendar_memo_items";
 
