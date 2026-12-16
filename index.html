@@ -233,7 +233,7 @@
 
     .time-row select { width: auto; padding: 5px 8px; font-size: 15px; background: #f8fafc; }
 
-    /* 翻頁牌槽區共用基礎設定 */
+    /* 完整卡片舞台與共用基礎設定 */
     .board-card {
       flex: 1 1 auto;
       min-height: 0;
@@ -271,7 +271,7 @@
       flex: 1 1 auto;
       position: relative;
       overflow: hidden;
-      background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 50%, #e2e8f0 100%);
+      background: #f1f5f9;
       border: 1px solid #cbd5e1;
       border-radius: 14px;
       display: flex;
@@ -281,32 +281,20 @@
     .flap-card {
       position: relative;
       width: 100%;
-      border: 1px solid #94a3b8;
+      border: 1px solid #cbd5e1;
       border-top: 4px solid #2563eb;
       border-radius: 14px;
-      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 49%, #eef2ff 50%, #f8fafc 100%);
-      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
       display: flex;
       flex-direction: column;
       cursor: pointer;
     }
 
-    /* 卡片中央水平折疊線 */
-    .flap-card::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 50%;
-      height: 1px;
-      background: rgba(15, 23, 42, 0.18);
-      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
-      pointer-events: none;
-    }
-
     .flap-card.is-completed {
-      border-top-color: #16a34a;
-      background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 49%, #bbf7d0 50%, #dcfce7 100%);
+      border-color: #bbf7d0;
+      border-top: 4px solid #16a34a;
+      background: linear-gradient(180deg, #f4fdf7 0%, #e7f9ed 100%);
     }
 
     .flap-card.slide-out-left {
@@ -362,8 +350,8 @@
     .item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
     .host-archive-bar {
-      margin-top: 10px;
-      padding-top: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
       border-top: 1px dashed var(--border);
       display: flex;
       justify-content: flex-end;
@@ -437,7 +425,7 @@
 
       section { gap: 8px; }
 
-      /* iPhone 行事曆分頁可上下捲動，避免表單與翻頁牌互相擠壓 */
+      /* iPhone 行事曆分頁可上下捲動，避免表單與卡片互相擠壓 */
       #tab-calendar {
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
@@ -621,7 +609,7 @@
 
       <div class="card board-card">
         <div class="board-toolbar">
-          <h2 style="margin:0;">預約翻頁牌</h2>
+          <h2 style="margin:0;">預約卡片</h2>
           <div class="board-controls">
             <span id="activeCardCounter" class="card-counter">0 / 0</span>
             <button id="btnPrevActiveCard" class="small" type="button" title="上一張">◀</button>
@@ -635,7 +623,7 @@
     <section id="tab-completed" class="hidden">
       <div class="card board-card">
         <div class="board-toolbar">
-          <h2 style="margin:0;">已完成約會翻頁牌</h2>
+          <h2 style="margin:0;">已完成約會卡片</h2>
           <div class="board-controls">
             <span id="completedCardCounter" class="card-counter">0 / 0</span>
             <button id="btnPrevCompletedCard" class="small" type="button" title="上一張">◀</button>
