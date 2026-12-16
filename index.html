@@ -37,8 +37,8 @@
       font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
       background: var(--bg);
       color: var(--text);
-      font-size: 15px;
-      line-height: 1.4;
+      font-size: 17px;
+      line-height: 1.45;
       display: flex;
       flex-direction: column;
     }
@@ -49,25 +49,25 @@
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+      padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
 
-    header h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: 0.5px; }
+    header h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: 0.5px; }
     .header-actions { display: flex; align-items: center; gap: 8px; }
 
     button {
       font-family: inherit;
-      font-size: 14px;
+      font-size: 15px;
       font-weight: 600;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
-      padding: 7px 11px;
+      padding: 8px 12px;
       cursor: pointer;
     }
 
@@ -100,7 +100,7 @@
     button.success-soft { background: #dcfce7; border-color: #86efac; color: #166534; }
     button.archive-btn { background: #2563eb; border-color: #2563eb; color: #fff; }
     button.danger { background: #fef2f2; border-color: #fecaca; color: var(--danger); }
-    button.small { padding: 5px 9px; font-size: 13px; }
+    button.small { padding: 6px 11px; font-size: 14px; }
     button.alarm-on { background: #dcfce7; border-color: #86efac; color: #166534; }
     button.alarm-off { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 
@@ -124,9 +124,9 @@
       flex: 1 1 auto;
       min-height: 0;
       width: 100%;
-      max-width: 720px;
+      max-width: 960px;
       margin: 0 auto;
-      padding: 10px 14px 12px;
+      padding: 12px 16px 14px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -138,25 +138,25 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 11px 13px;
+      border-radius: 16px;
+      padding: 14px 16px;
       box-shadow: var(--shadow);
     }
 
-    .card h2 { margin: 0 0 6px; font-size: 16px; }
-    .muted { color: var(--muted); font-size: 13px; }
+    .card h2 { margin: 0 0 8px; font-size: 19px; }
+    .muted { color: var(--muted); font-size: 15px; }
 
     .status-badge {
       display: inline-block;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 700;
       background: #e2e8f0;
       color: #334155;
@@ -166,10 +166,10 @@
 
     .ack-badge {
       display: inline-block;
-      margin-top: 6px;
-      padding: 3px 9px;
-      border-radius: 8px;
-      font-size: 12px;
+      margin-top: 8px;
+      padding: 5px 12px;
+      border-radius: 10px;
+      font-size: 15px;
       font-weight: 600;
       background: #f0fdf4;
       border: 1px solid #bbf7d0;
@@ -177,20 +177,20 @@
     }
 
     .form-group { margin-bottom: 8px; position: relative; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 3px; }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
 
     input, select, textarea {
       width: 100%;
       font-family: inherit;
-      font-size: 15px;
-      padding: 7px 10px;
+      font-size: 16px;
+      padding: 8px 11px;
       border: 1px solid var(--border);
       border-radius: 10px;
       background: #fff;
       color: var(--text);
     }
 
-    textarea { min-height: 46px; max-height: 62px; resize: none; }
+    textarea { min-height: 46px; max-height: 64px; resize: none; }
     .dt-row { display: flex; gap: 8px; align-items: center; }
     .dt-row input { flex: 1; }
 
@@ -225,7 +225,7 @@
       margin-bottom: 8px;
     }
 
-    .cal-dow { font-size: 12px; font-weight: 700; color: #475569; padding: 3px 0; }
+    .cal-dow { font-size: 13px; font-weight: 700; color: #475569; padding: 3px 0; }
 
     .cal-day {
       border: 1px solid #dbeafe;
@@ -233,7 +233,7 @@
       color: #0f172a;
       border-radius: 8px;
       padding: 5px 0;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
     }
 
@@ -251,9 +251,9 @@
       margin-bottom: 8px;
     }
 
-    .time-row select { width: auto; padding: 5px 8px; font-size: 14px; background: #f8fafc; }
+    .time-row select { width: auto; padding: 5px 8px; font-size: 15px; background: #f8fafc; }
 
-    /* 單張機場翻頁牌槽區 */
+    /* 單張放大機場翻頁牌槽區 */
     .board-card {
       flex: 1 1 auto;
       min-height: 0;
@@ -266,54 +266,58 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 10px;
+      margin-bottom: 10px;
       flex-wrap: wrap;
     }
 
     .board-controls {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .card-counter {
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 700;
       color: #1e293b;
       background: #f1f5f9;
       border: 1px solid #cbd5e1;
       border-radius: 999px;
-      padding: 3px 10px;
+      padding: 4px 12px;
     }
 
     .single-flap-stage {
       flex: 1 1 auto;
-      min-height: 150px;
+      min-height: 220px;
       position: relative;
-      perspective: 1100px;
+      perspective: 1250px;
       overflow: hidden;
-      padding: 10px;
+      padding: 14px;
       background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 50%, #e2e8f0 100%);
       border: 1px solid #cbd5e1;
-      border-radius: 12px;
+      border-radius: 14px;
       display: flex;
-      align-items: flex-start;
+      align-items: stretch;
       justify-content: center;
     }
 
     .flap-card {
       position: relative;
       width: 100%;
+      min-height: 100%;
       border: 1px solid #94a3b8;
-      border-top: 3px solid #2563eb;
-      border-radius: 12px;
-      padding: 10px 14px;
+      border-top: 4px solid #2563eb;
+      border-radius: 14px;
+      padding: 20px 24px;
       background: linear-gradient(180deg, #ffffff 0%, #f8fafc 49%, #eef2ff 50%, #f8fafc 100%);
-      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.16);
+      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
       transform-style: preserve-3d;
       transform-origin: center top;
-      animation: flapFlipIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: flapFlipIn 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
 
     /* 機場翻頁牌中央水平折疊線 */
@@ -324,8 +328,8 @@
       right: 0;
       top: 50%;
       height: 1px;
-      background: rgba(15, 23, 42, 0.16);
-      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+      background: rgba(15, 23, 42, 0.18);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
       pointer-events: none;
     }
 
@@ -336,23 +340,29 @@
 
     @keyframes flapFlipIn {
       0% {
-        transform: translateY(-4px) rotateX(-34deg) scale(0.985);
+        opacity: 0.45;
+        transform: translateY(-6px) rotateX(-78deg) scale(0.97);
+      }
+      60% {
+        opacity: 1;
+        transform: translateY(1px) rotateX(10deg) scale(1);
       }
       100% {
+        opacity: 1;
         transform: translateY(0) rotateX(0deg) scale(1);
       }
     }
 
     .completed-stamp {
       position: absolute;
-      top: 8px;
-      right: 12px;
-      padding: 1px 9px;
-      border: 2px solid #dc2626;
-      border-radius: 6px;
+      top: 14px;
+      right: 18px;
+      padding: 3px 12px;
+      border: 2.5px solid #dc2626;
+      border-radius: 8px;
       color: #dc2626;
-      background: rgba(254, 242, 242, 0.95);
-      font-size: 13px;
+      background: rgba(254, 242, 242, 0.96);
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: 2px;
       transform: rotate(8deg);
@@ -360,14 +370,14 @@
       z-index: 3;
     }
 
-    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding-right: 66px; }
-    .item-title { font-weight: 800; font-size: 16px; line-height: 1.25; }
-    .item-meta { font-size: 13px; color: #334155; margin-top: 3px; line-height: 1.35; font-weight: 600; }
-    .item-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding-right: 88px; }
+    .item-title { font-weight: 800; font-size: 22px; line-height: 1.3; }
+    .item-meta { font-size: 17px; color: #334155; margin-top: 6px; line-height: 1.45; font-weight: 600; }
+    .item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
     .host-archive-bar {
-      margin-top: 8px;
-      padding-top: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
       border-top: 1px dashed var(--border);
       display: flex;
       justify-content: flex-end;
@@ -384,7 +394,7 @@
       padding-bottom: env(safe-area-inset-bottom);
     }
 
-    .tab-btn { border: none; border-radius: 0; background: transparent; padding: 9px 4px; font-size: 13px; color: var(--muted); }
+    .tab-btn { border: none; border-radius: 0; background: transparent; padding: 11px 6px; font-size: 15px; color: var(--muted); }
     .tab-btn.active { color: var(--primary); background: var(--primary-weak); }
     .hidden { display: none !important; }
 
@@ -401,10 +411,10 @@
 
     .alarm-box {
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       background: #fff;
       border-radius: 18px;
-      padding: 22px;
+      padding: 24px;
       text-align: center;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
     }
@@ -415,7 +425,7 @@
       border-radius: 12px;
       background: #f8fafc;
       border: 1px solid var(--border);
-      font-size: 13px;
+      font-size: 15px;
       color: #334155;
       text-align: left;
     }
@@ -625,7 +635,7 @@
     const AUTO_ARCHIVE_DATE_KEY = "calendar_memo_last_auto_archive_date_v1";
     const LONG_PRESS_MS = 600;
     const REPEAT_REMIND_INTERVAL_MS = 2 * 60 * 1000;
-    const CONTINUOUS_FLIP_INTERVAL_MS = 320;
+    const CONTINUOUS_FLIP_INTERVAL_MS = 600;
 
     let deviceInfo = loadOrCreateDeviceInfo();
     let deletedIdsMap = loadIdMap(DELETED_IDS_KEY);
