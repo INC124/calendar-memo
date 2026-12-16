@@ -104,22 +104,6 @@
     button.alarm-on { background: #dcfce7; border-color: #86efac; color: #166534; }
     button.alarm-off { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 
-    button.flip-trigger-btn {
-      background: #0f172a;
-      border-color: #0f172a;
-      color: #f8fafc;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      touch-action: none;
-    }
-
-    button.flip-trigger-btn.is-holding {
-      background: #1d4ed8;
-      border-color: #1d4ed8;
-      color: #ffffff;
-    }
-
     main {
       flex: 1 1 auto;
       min-height: 0;
@@ -253,7 +237,7 @@
 
     .time-row select { width: auto; padding: 5px 8px; font-size: 15px; background: #f8fafc; }
 
-    /* 雙層機場翻頁牌槽區 */
+    /* 點擊從右往左滑走的卡片槽區 */
     .board-card {
       flex: 1 1 auto;
       min-height: 0;
@@ -291,7 +275,6 @@
       flex: 1 1 auto;
       min-height: 220px;
       position: relative;
-      perspective: 1300px;
       overflow: hidden;
       padding: 14px;
       background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 50%, #e2e8f0 100%);
@@ -300,6 +283,7 @@
       display: flex;
       align-items: stretch;
       justify-content: center;
+      cursor: pointer;
     }
 
     .flap-card {
@@ -312,16 +296,13 @@
       padding: 20px 24px;
       background: linear-gradient(180deg, #ffffff 0%, #f8fafc 49%, #eef2ff 50%, #f8fafc 100%);
       box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
-      transform-style: preserve-3d;
-      transform-origin: center top;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
+      cursor: pointer;
     }
 
-    /* 機場翻頁牌中央水平折疊線 */
+    /* 卡片中央水平折疊線 */
     .flap-card::after {
       content: "";
       position: absolute;
@@ -339,7 +320,7 @@
       background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 49%, #bbf7d0 50%, #dcfce7 100%);
     }
 
-    .flap-card.flap-out {
+    .flap-card.slide-out-left {
       position: absolute;
       top: 14px;
       left: 14px;
@@ -348,37 +329,33 @@
       min-height: calc(100% - 28px);
       z-index: 4;
       pointer-events: none;
-      animation: flapFlipOut 0.28s cubic-bezier(0.32, 0, 0.67, 0) forwards;
+      animation: slideOutLeft 0.28s cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
     }
 
-    .flap-card.flap-in {
+    .flap-card.slide-in-right {
       z-index: 2;
-      animation: flapFlipIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: slideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    @keyframes flapFlipOut {
+    @keyframes slideOutLeft {
       0% {
         opacity: 1;
-        transform: translateY(0) rotateX(0deg) scale(1);
+        transform: translateX(0);
       }
       100% {
         opacity: 0;
-        transform: translateY(10px) rotateX(78deg) scale(0.97);
+        transform: translateX(-105%);
       }
     }
 
-    @keyframes flapFlipIn {
+    @keyframes slideInRight {
       0% {
-        opacity: 0.35;
-        transform: translateY(-8px) rotateX(-78deg) scale(0.97);
-      }
-      65% {
-        opacity: 1;
-        transform: translateY(1px) rotateX(8deg) scale(1);
+        opacity: 0.4;
+        transform: translateX(48px);
       }
       100% {
         opacity: 1;
-        transform: translateY(0) rotateX(0deg) scale(1);
+        transform: translateX(0);
       }
     }
 
@@ -513,7 +490,7 @@
         justify-content: flex-start;
       }
 
-      .flap-card.flap-out {
+      .flap-card.slide-out-left {
         top: 10px;
         left: 10px;
         right: 10px;
@@ -622,7 +599,6 @@
           <div class="board-controls">
             <span id="activeCardCounter" class="card-counter">0 / 0</span>
             <button id="btnPrevActiveCard" class="small" type="button" title="上一張">◀</button>
-            <button id="btnFlipActiveCard" class="small flip-trigger-btn" type="button" title="點一下翻一張，按住連續循環翻牌">🔄 翻牌</button>
           </div>
         </div>
         <div id="eventList" class="single-flap-stage"></div>
@@ -637,7 +613,6 @@
           <div class="board-controls">
             <span id="completedCardCounter" class="card-counter">0 / 0</span>
             <button id="btnPrevCompletedCard" class="small" type="button" title="上一張">◀</button>
-            <button id="btnFlipCompletedCard" class="small flip-trigger-btn" type="button" title="點一下翻一張，按住連續循環翻牌">🔄 翻牌</button>
           </div>
         </div>
         <div id="completedEventList" class="single-flap-stage"></div>
@@ -768,8 +743,7 @@
     const AUTO_ARCHIVE_DATE_KEY = "calendar_memo_last_auto_archive_date_v1";
     const LONG_PRESS_MS = 600;
     const REPEAT_REMIND_INTERVAL_MS = 2 * 60 * 1000;
-    const CONTINUOUS_FLIP_INTERVAL_MS = 620;
-    const FLIP_OUT_MS = 260;
+    const SLIDE_OUT_MS = 280;
 
     let deviceInfo = loadOrCreateDeviceInfo();
     let deletedIdsMap = loadIdMap(DELETED_IDS_KEY);
@@ -791,19 +765,15 @@
       completed: 0
     };
 
-    const flipLockByList = {
+    const slideLockByList = {
       active: false,
       completed: false
     };
 
-    const flipUnlockTimerByList = {
+    const slideUnlockTimerByList = {
       active: null,
       completed: null
     };
-
-    let holdDelayTimer = null;
-    let holdRepeatTimer = null;
-    let holdActiveListKey = null;
 
     const nowInit = new Date();
     let pickerViewYear = nowInit.getFullYear();
@@ -1145,7 +1115,6 @@
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        stopContinuousFlip();
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.tab;
@@ -1279,8 +1248,8 @@
       return normalized.filter((ev) => !isEventArchived(ev)).sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
     }
 
-    function stepCardIndex(listKey, delta, withDoubleFlap = true) {
-      if (withDoubleFlap && flipLockByList[listKey]) return;
+    function stepCardIndex(listKey, delta, withSlideOut = true) {
+      if (withSlideOut && slideLockByList[listKey]) return;
 
       const items = getSortedEventsByListKey(listKey);
       if (!items.length) {
@@ -1294,77 +1263,36 @@
       const nextIdx = (cur + delta + len) % len;
       cardIndexByList[listKey] = nextIdx;
 
-      if (!withDoubleFlap || len <= 1) {
+      if (!withSlideOut || len <= 1) {
         renderEvents(null);
         return;
       }
 
-      flipLockByList[listKey] = true;
-      if (flipUnlockTimerByList[listKey]) {
-        clearTimeout(flipUnlockTimerByList[listKey]);
-        flipUnlockTimerByList[listKey] = null;
+      slideLockByList[listKey] = true;
+      if (slideUnlockTimerByList[listKey]) {
+        clearTimeout(slideUnlockTimerByList[listKey]);
+        slideUnlockTimerByList[listKey] = null;
       }
 
       renderEvents({ [listKey]: true });
 
-      flipUnlockTimerByList[listKey] = setTimeout(() => {
-        flipUnlockTimerByList[listKey] = null;
-        flipLockByList[listKey] = false;
-      }, FLIP_OUT_MS + 240);
+      slideUnlockTimerByList[listKey] = setTimeout(() => {
+        slideUnlockTimerByList[listKey] = null;
+        slideLockByList[listKey] = false;
+      }, SLIDE_OUT_MS + 40);
     }
 
-    function stopContinuousFlip() {
-      if (holdDelayTimer) {
-        clearTimeout(holdDelayTimer);
-        holdDelayTimer = null;
-      }
-      if (holdRepeatTimer) {
-        clearInterval(holdRepeatTimer);
-        holdRepeatTimer = null;
-      }
-      holdActiveListKey = null;
-      document.querySelectorAll(".flip-trigger-btn").forEach((b) => b.classList.remove("is-holding"));
-    }
+    function bindStageTapToSlide(stageElId, listKey) {
+      const stageEl = document.getElementById(stageElId);
+      if (!stageEl) return;
 
-    function bindFlipTriggerButton(btnId, listKey) {
-      const btn = document.getElementById(btnId);
-      if (!btn) return;
-      let triggeredByPointerHold = false;
-
-      btn.addEventListener("pointerdown", (e) => {
-        if (e.button !== undefined && e.button !== 0) return;
-        e.preventDefault();
-        stopContinuousFlip();
-        triggeredByPointerHold = true;
-        holdActiveListKey = listKey;
-        btn.classList.add("is-holding");
-        stepCardIndex(listKey, 1, true);
-
-        holdDelayTimer = setTimeout(() => {
-          holdDelayTimer = null;
-          if (holdActiveListKey !== listKey) return;
-          holdRepeatTimer = setInterval(() => {
-            flipLockByList[listKey] = false;
-            stepCardIndex(listKey, 1, true);
-          }, CONTINUOUS_FLIP_INTERVAL_MS);
-        }, 360);
-      });
-
-      btn.addEventListener("click", (e) => {
-        if (triggeredByPointerHold) {
-          triggeredByPointerHold = false;
-          e.preventDefault();
-          return;
-        }
+      stageEl.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        const sel = window.getSelection ? window.getSelection().toString() : "";
+        if (sel && sel.trim().length > 0) return;
         stepCardIndex(listKey, 1, true);
       });
-
-      btn.addEventListener("contextmenu", (e) => e.preventDefault());
     }
-
-    window.addEventListener("pointerup", stopContinuousFlip);
-    window.addEventListener("pointercancel", stopContinuousFlip);
-    window.addEventListener("blur", stopContinuousFlip);
 
     function buildEventCardHtml(ev, isArchivedTab, extraClass = "") {
       const finished = isEventFinished(ev);
@@ -1422,8 +1350,8 @@
       `;
     }
 
-    function updateStageWithDoubleFlap(stageEl, currentCardEl, nextItem, isArchivedTab, shouldAnimateOut) {
-      const nextHtml = buildEventCardHtml(nextItem, isArchivedTab, shouldAnimateOut ? "flap-in" : "");
+    function updateStageWithSlideLeft(stageEl, currentCardEl, nextItem, isArchivedTab, shouldAnimateOut) {
+      const nextHtml = buildEventCardHtml(nextItem, isArchivedTab, shouldAnimateOut ? "slide-in-right" : "");
 
       if (!shouldAnimateOut || !currentCardEl || !currentCardEl.parentElement) {
         stageEl.innerHTML = nextHtml;
@@ -1431,8 +1359,8 @@
       }
 
       const outClone = currentCardEl.cloneNode(true);
-      outClone.classList.remove("flap-in");
-      outClone.classList.add("flap-out");
+      outClone.classList.remove("slide-in-right");
+      outClone.classList.add("slide-out-left");
 
       stageEl.innerHTML = nextHtml;
       stageEl.appendChild(outClone);
@@ -1441,7 +1369,7 @@
         if (outClone && outClone.parentElement) {
           outClone.parentElement.removeChild(outClone);
         }
-      }, FLIP_OUT_MS + 40);
+      }, SLIDE_OUT_MS + 40);
     }
 
     function renderEvents(animateOutMap = null) {
@@ -1454,8 +1382,8 @@
       const eventListEl = document.getElementById("eventList");
       const completedListEl = document.getElementById("completedEventList");
 
-      const prevActiveCard = eventListEl.querySelector(".flap-card:not(.flap-out)");
-      const prevCompletedCard = completedListEl.querySelector(".flap-card:not(.flap-out)");
+      const prevActiveCard = eventListEl.querySelector(".flap-card:not(.slide-out-left)");
+      const prevCompletedCard = completedListEl.querySelector(".flap-card:not(.slide-out-left)");
 
       if (!active.length) {
         cardIndexByList.active = 0;
@@ -1465,7 +1393,7 @@
         const idx = ((cardIndexByList.active % active.length) + active.length) % active.length;
         cardIndexByList.active = idx;
         activeCounterEl.textContent = `${idx + 1} / ${active.length}`;
-        updateStageWithDoubleFlap(
+        updateStageWithSlideLeft(
           eventListEl,
           prevActiveCard,
           active[idx],
@@ -1482,7 +1410,7 @@
         const cIdx = ((cardIndexByList.completed % archived.length) + archived.length) % archived.length;
         cardIndexByList.completed = cIdx;
         completedCounterEl.textContent = `${cIdx + 1} / ${archived.length}`;
-        updateStageWithDoubleFlap(
+        updateStageWithSlideLeft(
           completedListEl,
           prevCompletedCard,
           archived[cIdx],
@@ -1750,8 +1678,8 @@
 
     document.getElementById("btnPrevActiveCard").addEventListener("click", () => stepCardIndex("active", -1, true));
     document.getElementById("btnPrevCompletedCard").addEventListener("click", () => stepCardIndex("completed", -1, true));
-    bindFlipTriggerButton("btnFlipActiveCard", "active");
-    bindFlipTriggerButton("btnFlipCompletedCard", "completed");
+    bindStageTapToSlide("eventList", "active");
+    bindStageTapToSlide("completedEventList", "completed");
 
     const getCollectionName = () => (document.getElementById("colInput").value || "").trim() || "calendar_memo_items";
 
