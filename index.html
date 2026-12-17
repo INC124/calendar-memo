@@ -1937,11 +1937,39 @@
       const savedCol = localStorage.getItem(FB_COL_KEY);
       if (savedCol) document.getElementById("colInput").value = savedCol;
 
+      async function loadBuiltInFirebaseConfig() {
+        try {
+          const res = await fetch("./firebase-config.json", { cache: "no-store" });
+          if (!res.ok) return null;
+          const cfg = await res.json();
+          if (!cfg || !cfg.projectId) return null;
+          return cfg;
+        } catch (err) {
+          console.warn("讀取 ./firebase-config.json 失敗：", err);
+          return null;
+        }
+      }
+
       const savedFbCfg = localStorage.getItem(FB_CFG_KEY);
       if (savedFbCfg) {
         document.getElementById("firebaseConfigInput").value = savedFbCfg;
-        try { connectFirestoreFromConfig(JSON.parse(savedFbCfg)); }
-        catch (err) { console.error("自動連線 Firestore 失敗：", err); }
+        try {
+          connectFirestoreFromConfig(JSON.parse(savedFbCfg));
+        } catch (err) {
+          console.error("自動連線 Firestore 失敗：", err);
+        }
+      } else {
+        loadBuiltInFirebaseConfig().then((builtInCfg) => {
+          if (!builtInCfg) return;
+          const cfgStr = JSON.stringify(builtInCfg);
+          localStorage.setItem(FB_CFG_KEY, cfgStr);
+          document.getElementById("firebaseConfigInput").value = cfgStr;
+          try {
+            connectFirestoreFromConfig(builtInCfg);
+          } catch (err) {
+            console.error("內建設定連線 Firestore 失敗：", err);
+          }
+        });
       }
 
       renderEvents();
